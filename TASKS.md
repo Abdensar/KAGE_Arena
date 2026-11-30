@@ -31,7 +31,7 @@ NOTE: Every task that creates entities/*.js or systems/*.js also adds a <script>
 
 ## P5 — Sliders (50%)   gate: 4 sliders live-change behavior
 - [x] T18 Create `systems/sliders.js` — Sliders (player maxSpeed/maxForce, pursuit, separation)
-- [ ] T19 Edit @sketch.js — init sliders, apply values each frame
+- [x] T19 Edit @sketch.js — init sliders, apply values each frame
 
 ## P6 — LPC sprites (65%)   gate: samurai+ninja sprites animate 4-dir
 - [ ] T20 Copy assets — KAGE_CrimsonPath/assets/characters/{player,ninja}_atlas.png + _meta.json -> KAGE_Arena/assets/characters/

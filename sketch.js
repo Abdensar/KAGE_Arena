@@ -5,6 +5,7 @@ let spawner;
 let combat;
 let hitStop;
 let hud;
+let sliders;
 let sparks = [];
 let blood = [];
 let state = "menu";
@@ -22,6 +23,7 @@ function setup() {
   combat = new Combat();
   hitStop = new HitStop();
   hud = new Hud();
+  sliders = new Sliders();
 }
 
 function startGame() {
@@ -178,6 +180,7 @@ function drawGameOver() {
 
 function draw() {
   background(11, 13, 16);
+  sliders.apply(player, ninjas);
 
   if (state === "play") {
     updatePlay();
