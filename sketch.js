@@ -6,14 +6,20 @@ let combat;
 let hitStop;
 let hud;
 let sliders;
+let assetLoader;
 let sparks = [];
 let blood = [];
 let state = "menu";
 let damageCooldown = 0;
 
+function preload() {
+  assetLoader = new AssetLoader();
+  assetLoader.load();
+}
+
 function setup() {
   createCanvas(windowWidth, windowHeight);
-  player = new Player(width / 2, height / 2);
+  player = new Player(width / 2, height / 2, assetLoader);
   obstacles = [
     new Obstacle(width * 0.25, height * 0.3, 55),
     new Obstacle(width * 0.72, height * 0.55, 70),
@@ -28,7 +34,7 @@ function setup() {
 
 function startGame() {
   state = "play";
-  player = new Player(width / 2, height / 2);
+  player = new Player(width / 2, height / 2, assetLoader);
   combat = new Combat();
   hitStop = new HitStop();
   hud = new Hud();

@@ -34,12 +34,12 @@ NOTE: Every task that creates entities/*.js or systems/*.js also adds a <script>
 - [x] T19 Edit @sketch.js — init sliders, apply values each frame
 
 ## P6 — LPC sprites (65%)   gate: samurai+ninja sprites animate 4-dir
-- [ ] T20 Copy assets — KAGE_CrimsonPath/assets/characters/{player,ninja}_atlas.png + _meta.json -> KAGE_Arena/assets/characters/
-- [ ] T21 Create `entities/assetLoader.js` — AssetLoader (load images+meta)
-- [ ] T22 Create `entities/animationController.js` — AnimationController (getFrameRect from meta)
-- [ ] T23 Edit @entities/player.js — sprite draw + animation (replace placeholder)
-- [ ] T24 Edit @entities/ninja.js — sprite draw + animation (replace placeholder)
-- [ ] T25 Edit @sketch.js — init loader, start game after load
+- [x] T20 Copy assets — KAGE_CrimsonPath/assets/characters/{player,ninja}_atlas.png + _meta.json -> KAGE_Arena/assets/characters/
+- [x] T21 Create `entities/assetLoader.js` — AssetLoader (load images+meta)
+- [x] T22 Create `entities/animationController.js` — AnimationController (getFrameRect from meta)
+- [x] T23 Edit @entities/player.js — sprite draw + animation (replace placeholder)
+- [x] T24 Edit @entities/ninja.js — sprite draw + animation (replace placeholder)
+- [x] T25 Edit @sketch.js — init loader, start game after load
 
 ## P7 — Recorder (70%)   gate: R downloads webm
 - [ ] T26 Create `systems/recorder.js` — Recorder (MediaRecorder start/stop/download)
