@@ -14,6 +14,10 @@ let sparks = [];
 let blood = [];
 let camera;
 let state = "menu";
+let debugMode = false;
+let transitionTimer = 0;
+let transitionText = "";
+let victoryTimer = 0;
 
 function preload() {
   assetLoader = new AssetLoader();
@@ -23,32 +27,46 @@ function preload() {
 function setup() {
   createCanvas(windowWidth, windowHeight);
   world = new World(assetLoader);
-  player = createPlayer();
   spawner = new Spawner();
   spawner.setWorld(world);
+  initGame();
+}
+
+function initGame() {
+  player = createPlayer();
   combat = new Combat();
   hitStop = new HitStop();
   hud = new Hud();
   sliders = new Sliders();
   recorder = new Recorder();
+  sparks = [];
+  blood = [];
 
-  // spawn hostages and sensei - hostages near center where ninjas spawn
-  hostages.push(new Hostage(400, 500, assetLoader));
-  hostages.push(new Hostage(800, 500, assetLoader));
-  hostages.push(new Hostage(600, 300, assetLoader));
-  senseis.push(new Sensei(250, 820, assetLoader));
-  senseis.push(new Sensei(650, 850, assetLoader));
+  hostages = [];
+  senseis = [];
 
-  for (const h of hostages) {
+  spawner.currentZoneIndex = 0;
+  spawner.waveIndex = 0;
+  spawner.guardsKilled = 0;
+  spawner.zoneGuardsKilled = [0, 0, 0];
+
+  const zone = world.zones[0];
+  for (const hPos of zone.hostages) {
+    const h = new Hostage(hPos.x, hPos.y, assetLoader);
     h.worldW = world.w;
     h.worldH = world.h;
     h.solids = world.getSolids();
+    hostages.push(h);
   }
-  for (const s of senseis) {
+  for (const sPos of zone.senseis) {
+    const s = new Sensei(sPos.x, sPos.y, assetLoader);
     s.worldW = world.w;
     s.worldH = world.h;
     s.solids = world.getSolids();
+    senseis.push(s);
   }
+
+  spawner.sideCursor = 0;
 }
 
 function createPlayer() {
@@ -59,21 +77,44 @@ function createPlayer() {
   return entity;
 }
 
-function startGame() {
+function startZone(zoneIndex) {
+  spawner.currentZoneIndex = zoneIndex;
+  spawner.waveIndex = 0;
+  spawner.sideCursor = 0;
+
+  ninjas = [];
+  hostages = [];
+  senseis = [];
+
+  const zone = world.zones[zoneIndex];
+  for (const hPos of zone.hostages) {
+    const h = new Hostage(hPos.x, hPos.y, assetLoader);
+    h.worldW = world.w;
+    h.worldH = world.h;
+    h.solids = world.getSolids();
+    hostages.push(h);
+  }
+  for (const sPos of zone.senseis) {
+    const s = new Sensei(sPos.x, sPos.y, assetLoader);
+    s.worldW = world.w;
+    s.worldH = world.h;
+    s.solids = world.getSolids();
+    senseis.push(s);
+  }
+
   state = "play";
-  player = createPlayer();
-  combat = new Combat();
-  hitStop = new HitStop();
-  hud = new Hud();
-  sparks = [];
-  blood = [];
-  startWave(1);
+  spawnNextWave();
 }
 
-function startWave(n) {
-  hud.wave = n;
-  ninjas = spawner.spawnWave(min(2 + n, 8), player);
-  hud.showMessage("WAVE " + n, 90);
+function spawnNextWave() {
+  const waveNinjas = spawner.spawnNextWave(player);
+  ninjas = ninjas.concat(waveNinjas);
+  if (waveNinjas.length > 0) {
+    const cfg = spawner.getCurrentZoneConfig();
+    const waveNum = spawner.waveIndex;
+    const totalWaves = cfg.waves;
+    hud.showMessage("ZONE " + (spawner.currentZoneIndex + 1) + " — WAVE " + waveNum + " / " + totalWaves, 120);
+  }
 }
 
 function gameOver() {
@@ -83,8 +124,26 @@ function gameOver() {
 
 function keyPressed() {
   if (keyCode === ENTER) {
-    if (state === "menu" || state === "over") {
-      startGame();
+    if (state === "menu") {
+      startZone(0);
+    } else if (state === "transition") {
+      const nextZone = spawner.currentZoneIndex;
+      if (nextZone < world.zones.length) {
+        startZone(nextZone);
+      }
+    } else if (state === "victory") {
+      state = "menu";
+      initGame();
+    } else if (state === "over") {
+      initGame();
+      startZone(spawner.currentZoneIndex);
+    }
+    return;
+  }
+
+  if (key === 'v' || key === 'V') {
+    if (state === "menu") {
+      debugMode = !debugMode;
     }
     return;
   }
@@ -109,7 +168,6 @@ function keyPressed() {
     combat.parry();
   }
   if (key === 'e' || key === 'E') {
-    // rescue hostage
     for (let h of hostages) {
       if (!h.rescued && dist(h.pos.x, h.pos.y, player.pos.x, player.pos.y) < 80) {
         h.rescued = true;
@@ -120,7 +178,6 @@ function keyPressed() {
         break;
       }
     }
-    // talk to sensei
     for (let s of senseis) {
       if (dist(s.pos.x, s.pos.y, player.pos.x, player.pos.y) < 80 && s.dialogueCooldown <= 0 && s.talkTimer <= 0) {
         s.talkTimer = 60;
@@ -148,7 +205,6 @@ function updatePlay() {
       ninja.update(player, ninjas, world.getAvoidables());
     }
 
-    // update hostages
     for (let h of hostages) {
       h.worldW = world.w;
       h.worldH = world.h;
@@ -156,12 +212,10 @@ function updatePlay() {
       h.update(player, hostages);
     }
 
-    // update senseis
     for (let s of senseis) {
       s.update(player, senseis);
     }
 
-    // single E prompt based on nearest interactable
     let prompt = "";
     for (let h of hostages) {
       if (!h.rescued && dist(h.pos.x, h.pos.y, player.pos.x, player.pos.y) < 80) {
@@ -182,7 +236,6 @@ function updatePlay() {
     const hpBefore = hud.hp;
     combat.update(player, ninjas, hitStop, sparks, blood);
 
-    // update HUD zone and hidden status
     const currentZone = world.zoneAt(player.pos.x);
     hud.setZone(currentZone ? currentZone.name : "");
     hud.setHidden(world.isHiding(player));
@@ -203,17 +256,77 @@ function updatePlay() {
       gameOver();
       return;
     }
-  }
 
-  ninjas = ninjas.filter(ninja => !ninja.dead);
-  sparks = sparks.filter(spark => spark.life > 0);
-  blood = blood.filter(drop => drop.life > 0);
+    const aliveNinjas = ninjas.filter(n => !n.dead);
+    const deadThisFrame = ninjas.length - aliveNinjas.length;
+    if (deadThisFrame > 0) {
+      for (let i = 0; i < deadThisFrame; i++) spawner.recordKill();
+    }
+    ninjas = aliveNinjas;
 
-  if (state === "play" && !frozen && ninjas.length === 0) {
-    startWave(hud.wave + 1);
+    sparks = sparks.filter(spark => spark.life > 0);
+    blood = blood.filter(drop => drop.life > 0);
+
+    checkZoneProgression();
   }
 
   hitStop.update();
+}
+
+function checkZoneProgression() {
+  const cfg = spawner.getCurrentZoneConfig();
+  const zone = world.zones[spawner.currentZoneIndex];
+  const allWavesDone = spawner.waveIndex >= cfg.waves;
+  const allGuardsDead = ninjas.length === 0;
+  const allHostagesRescued = hostages.every(h => h.rescued);
+
+  if (allWavesDone && allGuardsDead) {
+    if (cfg.isBoss) {
+      state = "victory";
+      victoryTimer = 0;
+      hud.showMessage("YOU VICTORY", 300);
+      return;
+    }
+
+    if (allHostagesRescued) {
+      triggerZoneComplete();
+      return;
+    }
+
+    if (allGuardsDead) {
+      spawnNextWave();
+    }
+  }
+}
+
+function triggerZoneComplete() {
+  state = "transition";
+  transitionTimer = 0;
+
+  if (spawner.currentZoneIndex === 0) {
+    combat.playerHp = min(100, combat.playerHp + 30);
+    hud.setDialogue("Sensei: Your path continues to Bamboo Outskirts.", 240);
+    transitionText = "ZONE 1 CLEARED — Sensei heals you (+30 HP)";
+  } else if (spawner.currentZoneIndex === 1) {
+    hud.setDialogue("Sensei: The Shogun awaits at Crimson Shrine.", 240);
+    transitionText = "ZONE 2 CLEARED — Sensei: The Shogun awaits";
+  }
+
+  spawner.advanceZone();
+}
+
+function updateTransition() {
+  transitionTimer++;
+  if (transitionTimer > 180) {
+    const nextZone = spawner.currentZoneIndex;
+    if (nextZone < world.zones.length) {
+      startZone(nextZone);
+    }
+  }
+}
+
+function updateVictory() {
+  victoryTimer++;
 }
 
 function drawWorld() {
@@ -230,12 +343,10 @@ function drawWorld() {
     if (!world.isVisible(ninja.pos.x - 32, ninja.pos.y - 48, 64, 80, camera)) continue;
     layers.push({ depth: ninja.pos.y + 20, draw: () => ninja.show() });
   }
-  // hostages
   for (const h of hostages) {
     if (!world.isVisible(h.pos.x - h.r, h.pos.y - h.r, h.r * 2, h.r * 2, camera)) continue;
     layers.push({ depth: h.pos.y, draw: () => h.show() });
   }
-  // senseis
   for (const s of senseis) {
     if (!world.isVisible(s.pos.x - s.r, s.pos.y - s.r, s.r * 2, s.r * 2, camera)) continue;
     layers.push({ depth: s.pos.y + 20, draw: () => s.show() });
@@ -248,11 +359,11 @@ function drawWorld() {
     if (!world.isVisible(drop.pos.x - 12, drop.pos.y - 12, 24, 24, camera)) continue;
     layers.push({ depth: drop.pos.y, draw: () => drop.show() });
   }
-  
-  if (state !== "menu") {
+
+  if (state !== "story" && state !== "menu") {
     layers.push({ depth: player.pos.y + 20, draw: () => player.show() });
   }
-  
+
   layers.sort((a, b) => a.depth - b.depth);
 
   push();
@@ -269,24 +380,143 @@ function drawWorld() {
     circle(player.pos.x, player.pos.y, (player.r + 26) * 2);
     pop();
   }
+
+  if (debugMode) {
+    drawDebug();
+  }
   pop();
 
   world.showFx(camera);
 }
 
-function drawMenu() {
+function drawDebug() {
   push();
+  noFill();
+  stroke(255, 0, 255, 180);
+  strokeWeight(2);
+  for (let i = 0; i < world.zones.length; i++) {
+    const z = world.zones[i];
+    rect(z.x, 0, z.w, world.h);
+    fill(255, 0, 255, 180);
+    noStroke();
+    textAlign(LEFT, TOP);
+    textSize(14);
+    text(z.name, z.x + 10, 10);
+    noFill();
+    stroke(255, 0, 255, 180);
+  }
+  if (world.isHiding(player)) {
+    noFill();
+    stroke(0, 255, 0, 200);
+    strokeWeight(3);
+    circle(player.pos.x, player.pos.y, player.r * 3);
+  }
+  pop();
+}
+
+function drawStory() {
+  push();
+  const img = assetLoader ? assetLoader.getZone("courtyard") : null;
+  if (img) {
+    imageMode(CORNER);
+    tint(255, 255, 255, 120);
+    image(img, 0, 0, width, height);
+    noTint();
+  } else {
+    background(20, 22, 26);
+  }
+
+  noStroke();
+  fill(0, 0, 0, 160);
+  rect(0, 0, width, height);
+
   textAlign(CENTER, CENTER);
   textFont("monospace");
+
   fill(255, 245, 230);
-  textSize(48);
-  text("KAGE: ARENA", width / 2, height * 0.38);
+  textSize(42);
+  text("KANEKI'S PATH", width / 2, height * 0.22);
+
+  fill(200, 210, 225);
+  textSize(18);
+  const storyLines = [
+    "A lone samurai walks the path of shadows.",
+    "Three zones stand between you and the Shogun.",
+    "",
+    "Zone 1 — Village Courtyard: 3 waves, 3 hostages, 2 Sensei.",
+    "Zone 2 — Bamboo Outskirts: 4 waves, 4 hostages, 1 Sensei.",
+    "Zone 3 — Crimson Shrine: The Shogun awaits.",
+    "",
+    "Rescue hostages. Defeat all guards. Seek the Sensei.",
+    "Only then the path forward opens."
+  ];
+  let y = height * 0.34;
+  for (const line of storyLines) {
+    text(line, width / 2, y);
+    y += 28;
+  }
+
+  fill(150, 160, 175);
+  textSize(14);
+  text("WASD move   ·   K attack   ·   J parry   ·   E interact   ·   R record", width / 2, height * 0.82);
+  text("V: Debug toggle   ·   ENTER: Begin journey", width / 2, height * 0.87);
+
+  if (debugMode) {
+    fill(255, 255, 100);
+    textSize(13);
+    text("[DEBUG MODE ON]", width / 2, height * 0.92);
+  }
+  pop();
+}
+
+function drawTransition() {
+  drawWorld();
+  push();
+  noStroke();
+  fill(5, 6, 8, 200);
+  rect(0, 0, width, height);
+
+  textAlign(CENTER, CENTER);
+  textFont("monospace");
+
+  fill(100, 255, 180);
+  textSize(36);
+  text(transitionText, width / 2, height * 0.4);
+
   fill(200, 210, 225);
   textSize(16);
-  text("Press ENTER to begin", width / 2, height * 0.5);
-  textSize(13);
+  text("Press ENTER to continue", width / 2, height * 0.55);
+
+  const zoneName = world.zones[spawner.currentZoneIndex]?.name || "Next Zone";
   fill(150, 160, 175);
-  text("WASD move   ·   K attack   ·   J parry", width / 2, height * 0.58);
+  textSize(14);
+  text("Next: " + zoneName, width / 2, height * 0.65);
+  pop();
+}
+
+function drawVictory() {
+  drawWorld();
+  push();
+  noStroke();
+  fill(5, 6, 8, 220);
+  rect(0, 0, width, height);
+
+  textAlign(CENTER, CENTER);
+  textFont("monospace");
+
+  fill(100, 255, 180);
+  textSize(56);
+  text("YOU VICTORY", width / 2, height * 0.35);
+
+  fill(235, 240, 250);
+  textSize(20);
+  text("The Shogun has fallen.", width / 2, height * 0.45);
+  text("Score: " + hud.score, width / 2, height * 0.52);
+  text("Total guards defeated: " + spawner.guardsKilled, width / 2, height * 0.58);
+
+  fill(190, 200, 215);
+  textSize(16);
+  text("Press ENTER to return to Kaneki's Path", width / 2, height * 0.7);
   pop();
 }
 
@@ -305,7 +535,7 @@ function drawGameOver() {
   text("Score " + hud.score + "   ·   Wave " + hud.wave, width / 2, height * 0.5);
   fill(190, 200, 215);
   textSize(14);
-  text("Press ENTER to restart", width / 2, height * 0.58);
+  text("Press ENTER to restart zone", width / 2, height * 0.58);
   pop();
 }
 
@@ -316,12 +546,20 @@ function draw() {
 
   if (state === "play") {
     updatePlay();
+  } else if (state === "transition") {
+    updateTransition();
+  } else if (state === "victory") {
+    updateVictory();
   }
 
   drawWorld();
 
   if (state === "menu") {
-    drawMenu();
+    drawStory();
+  } else if (state === "transition") {
+    drawTransition();
+  } else if (state === "victory") {
+    drawVictory();
   } else if (state === "over") {
     drawGameOver();
     hud.show();
