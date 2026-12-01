@@ -1,114 +1,89 @@
 # KAGE_Arena Session Prompt
 
 ## Current Session State
-- **Progress**: T01–T41b complete (all passed)
-- **Next Task**: T41c (Visual Gate - Zone progression)
+- **Progress**: T01–T41b complete (all passed); T41c–T44 pending
+- **Next Task**: T41c (Zone 1: 3 waves + 3 hostages → Sensei heal/dialogue → Zone 2)
 - **Server**: Start with `python -m http.server 8001` from KAGE_Arena directory
 - **Verify**: Open http://localhost:8001, press ENTER, test gameplay
 
-## Zone Progression Story (Design Plan)
+## Zone Progression Story (Design Plan — from TASKS.md T41c..T41c3)
 
-### Zone 1 (Green/Courtyard)
-- **Enemies**: 3 "wives" (specific ninja types)
-- **Objective**: Defeat all 3 wives
-- **After defeat**: Sensei appears at center to heal/guide player
-- **Sensei**: Only appears in Zone 1 (zone restriction in T41e)
-- **Hostages**: 2 villagers at (400, 700); can be rescued with E key
-- **Goal**: Defeat 3 wives → Sensei appears → Player proceeds to Zone 2
+### Zone 1 — Village Courtyard (Green tint)
+- **Size**: 2400×1400 world, zone bounds ~0–800 X
+- **Waves**: 3 waves × 3 ninjas = 9 zone guards total (finite spawns at zone edges)
+- **Hostages**: 3 villagers placed near ninja spawns
+- **Sensei**: 2 senseis (captain sprite) wandering idle
+- **Objective**: Kill all 9 guards + rescue all 3 hostages
+- **Reward**: Sensei heals +30 HP + dialogue "Prepare for Bamboo Outskirts" → unlocks Zone 2
+- **Transition**: Player walks to zone boundary marker → camera pans / state changes
 
-### Zone 2 (Village)
-- **Enemies**: New ninja types, bush-hiding guards
-- **Objects**: Huts, tree props, bush hiding spots
-- **Hostage mechanic**: Rescued hostages follow player to safety zones
-- **Goal**: Navigate village, rescue hostages, prepare for Zone 3
+### Zone 2 — Bamboo Outskirts (Grey tint)
+- **Zone bounds**: ~800–1600 X
+- **Waves**: 4 waves × 3 ninjas = 12 zone guards total
+- **Hostages**: 4 villagers
+- **Sensei**: 1 sensei (heal + dialogue "The Shogun awaits at Crimson Shrine")
+- **Objective**: Kill all 12 guards + rescue all 4 hostages
+- **Transition**: Zone boundary → Zone 3
 
-### Zone 3 (Crimson Shrine)
-- **Boss**: Shogun (HP 50, power 20)
-- **Objective**: Defeat Shogun boss battle
-- **Victory**: "YOU VICTORY" screen, credits or game complete
-- **HUD**: Shogun boss HP bar (T40 code), victory screen
+### Zone 3 — Crimson Shrine (Red tint)
+- **Zone bounds**: ~1600–2400 X
+- **Boss**: Shogun (HP 50, power 20) — 1 wave
+- **Hostages**: 0
+- **Sensei**: 0
+- **Objective**: Defeat Shogun boss
+- **Victory**: "YOU VICTORY" screen, Enter restarts from Kaneki story Menu
 
-## Current Code State (T41b Complete)
+### Story Menu (Kaneki)
+- **Start**: Courtyard.jpg dimmed, no player sprite, "V" debug toggle, Enter → Zone 1
+- **Restart**: Victory screen → Enter → back to story Menu
+
+## Current Code State (T41b Complete + Recent Fixes)
+
+### Recent Fixes (commit d6851c6):
+- **hostage.js**: `exitTarget` fixed at rescue (no runaway y), `avoid(solids)` + `resolveObstacles(solids)` in rescued branch, 64px sprite, `alive` flag
+- **sensei.js**: `alive` flag, `pickWanderTarget()`, `facing`/`direction`, walk/idle anim 64px, maxSpeed 1.0
+- **sketch.js**: `player.hidden = world.isHiding(player)` before ninja update; `h.solids = world.getSolids()` each frame; `h.exitTarget = createVector(-200, h.pos.y)` on rescue
+- **world.js**: `isHiding()` rewritten to use bush visual footprint (generous, consistent) — player hidden when standing in/behind bush
+- **hud.js**: Zone subtitle, HIDDEN badge, E prompt, dialogue box, boss HP bar, victory screen, REC dot
 
 ### Entities Available:
-- `entities/hostage.js` - Villager sprite, E-key rescue, `rescued` flag
-- `entities/sensei.js` - Captain sprite, E-key heal, `dead` state, `talkTimer`
-- `entities/shogun.js` - Shogun atlas, boss HP 50, power 20
+- `entities/hostage.js` — Villager atlas (64px), idle/walk, E-key rescue → `rescued=true`, `exitTarget`, seeks off-screen left, avoids obstacles
+- `entities/sensei.js` — Captain atlas (64px), wander/idle, E-key talk → heal +30 HP, dialogue + cooldown
+- `entities/shogun.js` — Shogun atlas, extends Ninja, boss HP 50, power 20
 
 ### sketch.js Key Elements:
-- Line 5: `let sensei = null;` + initialized in `setup()` (line 34)
-- Lines 40-48: 2 hostages at positions (400, 700) and (600, 700)
-- Lines 109-126: E-key handler for sensei heal + hostage rescue
-- Lines 190-199: Drawing loops for hostages + sensei in `drawWorld()`
-- HUD: `hud.setDialogue()` for "Sensei healed +30 HP" and "Hostage rescued!"
+- `setup()`: 3 hostages at (400,500), (800,500), (600,300); 2 senseis at (250,820), (650,850)
+- `keyPressed()`: E rescues hostage (score +100) or talks to sensei (heal +30, dialogue)
+- `updatePlay()`: `player.hidden = world.isHiding(player)`; hostages/senseis get `solids` each frame
+- `drawWorld()`: Depth-sorted render with camera culling
 
 ### HUD (T40) Elements:
 - Zone subtitle: "ZONE: Village Courtyard" / "ZONE: Bamboo Outskirts" / "ZONE: Crimson Shrine"
-- HIDDEN badge: Red text when player in bush/i-frames
-- E prompt: "E - Interact" at bottom center
+- HIDDEN badge: Red text when player in bush
+- E prompt: "Press E to rescue" / "Press E to talk" at bottom center
 - Boss HP bar: Top-right, shows Shogun HP (Zone 3)
 - REC dot: Top-right red circle when recording
+- Victory screen overlay
 
-## Task T41c - Zone Progression (Visual Gate)
+## Task T41c — Zone Progression (Visual Gate)
 
 ### Goals:
-1. Add zone transition trigger (complete Zone 1 → enter Zone 2)
-2. Restrict Sensei to Zone 1 only (T41e logic)
-3. Place Shogun boss in Zone 3
-4. Add Kaneki story Menu (courtyard.jpg dimmed, no player sprite)
-5. Add V debug toggle
-6. Victory/restart flow
+1. `world.js` T41c: Define zone-specific layouts (bounds, tint, hostages, senseis, waves, guards) + transition markers
+2. `spawner.js` T41c2: ZoneWaveConfig — Zone 1 = 3 waves × 3 (9 guards), Zone 2 = 4 waves × 3 (12 guards), Zone 3 = 1 Shogun; track guardsKilled per zone
+3. `sketch.js` T41c3: Kaneki story Menu (courtyard.jpg dimmed, V debug toggle), Enter → Zone 1; zone progression logic (clear guards + hostages → Sensei heal/dialogue → unlock next zone); victory/restart
 
-### Files to Edit:
-- `sketch.js` - Zone transition logic, zone restriction, boss placement
-- `world.js` - Zone-aware spawning (already T35), zone tint colors
-- `index.html` - No changes needed (already has all scripts)
+### Files to Edit (in order to avoid undefined deps):
+1. `systems/world.js` — Add zone layouts, transition markers, tint colors
+2. `systems/spawner.js` — Add zoneWaveConfig, per-zone spawn points, guardsKilled tracking
+3. `sketch.js` — Story Menu state, zone state machine, Sensei heal/dialogue trigger, zone transition, victory screen
 
 ### Verification:
 - Start server: `python -m http.server 8001`
-- Open http://localhost:8001
-- Play Zone 1: Defeat 3 wives → Sensei appears at center
-- Press transition trigger → Zone 2 loads with new background
-- Zone 3: Shogun boss appears, HP bar visible
-- Victory screen after Shogun defeat
-
-## Task T41d - Hostage Follow AI
-
-### Goals:
-1. When `hostage.rescued = true`, set `hostage.isFollowing = true`
-2. In `hostage.update()`, add follow behavior: seek player's position
-3. Add `followSafetyPos()` - hostage follows player until zone change or safety
-4. Scale hostage sprite to 48×48 for better visibility (T41d)
-5. Hostage should NOT slide/stall - smooth following movement
-
-### Files to Edit:
-- `entities/hostage.js` - Add `isFollowing`, `followSafetyPos()`, sprite scale
-- `sketch.js` - Update hostage references in `updatePlay()` if needed
-
-### Verification:
-- Rescue a hostage with E key
-- Hostage should follow player position smoothly
-- Hostage should NOT remain static - should move toward safety
-- Visual confirmation on localhost:8001
-
-## Task T41e - Sensei Zone Restriction
-
-### Goals:
-1. Add `zoneId` tracking to Sensei (1=Zone1, 2=Zone2, 3=Zone3)
-2. Sensei only spawns/appears in Zone 1 (Green/Courtyard)
-3. Add `showZoneRestriction()` - hide Sensei sprite in Zones 2-3
-4. Sensei wanders idle until wives defeated, then appears to guide
-5. Dialogue changes based on zone: Zone 1 = "Follow me to village" / Zones 2-3 = "Already guided"
-
-### Files to Edit:
-- `entities/sensei.js` - Add `zoneId` property, zone restriction logic
-- `sketch.js` - Zone tracking integration, Sensei spawn conditions
-
-### Verification:
-- Play Zone 1: Sensei appears at center, E gives heal dialogue
-- Transition to Zone 2: Sensei disappears or becomes non-interactive
-- Transition to Zone 3: Sensei disappears
-- Visual confirmation on localhost:8001
+- Open http://localhost:8001 → Story Menu (dimmed courtyard.jpg, V toggle works)
+- Press ENTER → Zone 1 loads, 3 hostages, 2 senseis, 3 waves spawn sequentially
+- Kill 9 guards + rescue 3 hostages → Sensei heals +30 HP + dialogue → Zone 2 unlocks
+- Zone 2: 4 waves × 3, 4 hostages, 1 sensei → clear → Zone 3
+- Zone 3: Shogun boss, HP bar → defeat → Victory screen → Enter → back to Menu
 
 ## How to Start Each New Session
 
@@ -143,15 +118,14 @@ node "$env:TEMP\opencode\kage-e2e.mjs" --smoke
 ```
 
 ## Known Issues & Workarounds
-- **Hostage static after rescue**: Being addressed in T41d (follow AI)
-- **Sensei zone restriction**: Being addressed in T41e  
-- **Zone transitions**: Being addressed in T41c
-- **Background appears plain**: Expected until T41c zone tints implemented
-- **No story context**: T42 (README) will document Kaneki's story
+- **Zone progression not implemented**: T41c..T41c3 pending
+- **Sensei zone restriction**: Will be handled in T41c zone logic (Sensei only in Zone 1/2)
+- **Background plain until zone tints**: T41c world.js adds tints
+- **No story context visible**: Kaneki story Menu in T41c3
 
 ## Approval Protocol
 - `node --check <filename>.js` → must pass (no syntax errors)
 - `node "$env:TEMP\opencode\kage-e2e.mjs" --smoke` → 18/18 pass
 - Visual verification → start server, play game, confirm feature works
-- Report: `Visible now / Deferred (task id)`
+- Report: `Visible now` / `Deferred (task id)`
 - One task = one file only. Never edit files outside current task scope.

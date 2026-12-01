@@ -7,3 +7,4 @@ FILES MAP: index.html, sketch.js, entities/{vehicle,obstacle,player,ninja,spark,
 KNOWN ISSUES: T41c Shogun boss in Zone 3; T41d parry/recoil balance; T41e damp hurt velocity; bushes kept out of solids array; menu overlay
 TESTS: node %TEMP%\opencode\kage-e2e.mjs --smoke|--t35|--all · shots %TEMP%\opencode\kage-shots
 PLACEHOLDERS: none — all sprites; NPC/boss sprites T37–T39 done at T41b
+RECENT FIXES (d6851c6): hostage obstacle avoidance + off-screen exit; stealth hiding (player.hidden set, isHiding consistent); ninja reverts to patrol when player hides
