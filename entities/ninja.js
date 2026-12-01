@@ -64,6 +64,7 @@ class Ninja extends Vehicle {
   }
 
   update(player, ninjas, obstacles = []) {
+    if (!player) return;
     this.updateTimers();
 
     if (!this.alive) {

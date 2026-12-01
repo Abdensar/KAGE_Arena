@@ -152,6 +152,7 @@ class Combat {
 
   update(player, ninjas, hitStop, sparks, blood = []) {
     for (let ninja of ninjas) {
+      if (!player) continue;
       if (!ninja.alive || ninja.dead) continue;
       if (typeof ninja.isSlashing !== "function" || !ninja.isSlashing()) continue;
 

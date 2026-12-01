@@ -63,11 +63,11 @@ NOTE: Every task that creates entities/*.js or systems/*.js also adds a <script>
 
 ## P8C — Story, hostages, Sensei & Shogun (gate: world visible, rescue/heal flow, boss, victory)
 - [x] T41a Edit @sketch.js — camera + World render + wiring: 2400×1400 tiled ground/props depth sort, player world placement/collision, culling, `spawner.setWorld(world)` + pass player — VISUAL GATE (world + zone-edge guards)
-- [ ] T37 Create `entities/hostage.js` (+ <script> in index.html) — Hostage extends Vehicle (villager atlas, idle/walk; E when near → rescued, `arrive()` to safety); code checkpoint, visible at T41b
-- [ ] T38 Create `entities/sensei.js` (+ <script> in index.html) — Sensei extends Vehicle (captain atlas, wander/idle; E to talk → heal +30 HP, dialogue + cooldown); code checkpoint, visible at T41b
-- [ ] T39 Create `entities/shogun.js` (+ <script> in index.html) — Shogun extends Ninja (shogun atlas; boss HP 50, power 20, pursue/slash/avoid); code checkpoint, visible at T41c
+- [x] T37 Create `entities/hostage.js` (+ <script> in index.html) — Hostage extends Vehicle (villager atlas, idle/walk; E when near → rescued, `arrive()` to safety); code checkpoint, visible at T41b
+- [x] T38 Create `entities/sensei.js` (+ <script> in index.html) — Sensei extends Vehicle (captain atlas, wander/idle; E to talk → heal +30 HP, dialogue + cooldown); code checkpoint, visible at T41b
+- [x] T39 Create `entities/shogun.js` (+ <script> in index.html) — Shogun extends Ninja (shogun atlas; boss HP 50, power 20, pursue/slash/avoid); code checkpoint, visible at T41c
 - [ ] T40 Edit @systems/hud.js — zone subtitle, HIDDEN badge, E prompt, dialogue box, Shogun boss HP bar, victory screen (+ optional REC dot); code checkpoint, visible at T41b/c
-- [ ] T41b Edit @sketch.js — stealth wiring + Hostage/Sensei spawns, E interactions, HUD prompts — VISUAL GATE
+- [x] T41b Edit @sketch.js — stealth wiring + Hostage/Sensei spawns, E interactions, HUD prompts — VISUAL GATE
 - [ ] T41c Edit @sketch.js — Shogun boss in Zone 3 + boss bar, finite zone guards, Kaneki story Menu (courtyard.jpg dimmed, no player sprite), V debug toggle, victory/restart — VISUAL GATE
 - [ ] T41d Edit @systems/combat.js — balance: parry recoil ~4 + shorter hurt, riposte heavy 2 dmg (boss 20) not lethal, power-scaled damage — VISUAL GATE
 - [ ] T41e Edit @entities/ninja.js — damp hurt-state velocity so parry/hit knockback settles (~20–30px) instead of sliding — VISUAL GATE

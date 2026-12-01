@@ -8,6 +8,13 @@ class Hud {
     this.score = 0;
     this.message = "";
     this.messageTimer = 0;
+    this.zone = "";
+    this.hidden = false;
+    this.ePrompt = "";
+    this.dialogue = "";
+    this.bossHp = null;
+    this.victory = false;
+    this.recording = false;
   }
 
   update() {
@@ -17,6 +24,34 @@ class Hud {
   showMessage(text, frames = 90) {
     this.message = text;
     this.messageTimer = frames;
+  }
+
+  setZone(zoneName) {
+    this.zone = zoneName;
+  }
+
+  setHidden(hidden) {
+    this.hidden = hidden;
+  }
+
+  setEPrompt(text) {
+    this.ePrompt = text;
+  }
+
+  setDialogue(text) {
+    this.dialogue = text;
+  }
+
+  setBossHp(hp, maxHp) {
+    this.bossHp = { hp, maxHp };
+  }
+
+  setVictory(win) {
+    this.victory = win;
+  }
+
+  setRecording(recording) {
+    this.recording = recording;
   }
 
   show() {
@@ -53,6 +88,79 @@ class Hud {
       textSize(28);
       fill(255, 245, 220, min(this.messageTimer * 6, 255));
       text(this.message, width / 2, height * 0.28);
+    }
+
+    if (this.zone) {
+      textAlign(CENTER, TOP);
+      textSize(14);
+      fill(150, 170, 200);
+      text(this.zone, width / 2, 24);
+    }
+
+    if (this.hidden) {
+      fill(0, 200, 0, 120);
+      noStroke();
+      rectMode(CENTER);
+      rect(width / 2, height - 40, 120, 24, 4);
+      fill(255);
+      textAlign(CENTER, CENTER);
+      text("HIDDEN", width / 2, height - 40);
+    }
+
+    if (this.ePrompt) {
+      textAlign(CENTER, BOTTOM);
+      textSize(16);
+      fill(255, 255, 0);
+      text(this.ePrompt, width / 2, height - 20);
+    }
+
+    if (this.dialogue) {
+      textAlign(CENTER, CENTER);
+      textSize(20);
+      fill(255, 255, 255, 200);
+      const boxW = 300;
+      const boxH = 80;
+      const x = width / 2 - boxW / 2;
+      const y = height / 2 - boxH / 2;
+      fill(0, 0, 0, 180);
+      rect(x, y, boxW, boxH);
+      fill(255, 255, 0);
+      text(this.dialogue, width / 2, y + boxH / 2);
+    }
+
+    if (this.bossHp) {
+      const barX = width - 150;
+      const barY = 26;
+      const barW = 130;
+      const barH = 12;
+      fill(40, 20, 20);
+      rect(barX, barY, barW, barH, 3);
+      fill(255, 0, 0);
+      rect(barX, barY, (this.bossHp.hp / this.bossHp.maxHp) * barW, barH, 3);
+      fill(255);
+      textSize(12);
+      textAlign(LEFT, CENTER);
+      text("Boss HP", barX, barY - 4);
+      text(`${this.bossHp.hp}/${this.bossHp.maxHp}`, barX + barW + 4, barY);
+    }
+
+    if (this.victory) {
+      fill(0, 0, 0, 200);
+      rectMode(CENTER);
+      rect(width / 2, height / 2, 400, 200, 12);
+      fill(255, 255, 0);
+      textAlign(CENTER, CENTER);
+      textSize(32);
+      text(this.victory ? "VICTORY" : "GAME OVER", width / 2, height / 2 - 20);
+      textSize(16);
+      text("Press ENTER to restart", width / 2, height / 2 + 20);
+    }
+
+    if (this.recording) {
+      fill(255, 0, 0);
+      noStroke();
+      ellipseMode(CENTER);
+      ellipse(width - 30, 30, 12);
     }
 
     pop();

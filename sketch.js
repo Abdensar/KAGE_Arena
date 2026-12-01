@@ -1,6 +1,8 @@
 let player;
 let world;
 let ninjas = [];
+let hostages = [];
+let senseis = [];
 let spawner;
 let combat;
 let hitStop;
@@ -29,6 +31,24 @@ function setup() {
   hud = new Hud();
   sliders = new Sliders();
   recorder = new Recorder();
+
+  // spawn hostages and sensei - hostages near center where ninjas spawn
+  hostages.push(new Hostage(400, 500, assetLoader));
+  hostages.push(new Hostage(800, 500, assetLoader));
+  hostages.push(new Hostage(600, 300, assetLoader));
+  senseis.push(new Sensei(300, 200, assetLoader));
+  senseis.push(new Sensei(900, 200, assetLoader));
+
+  for (const h of hostages) {
+    h.worldW = world.w;
+    h.worldH = world.h;
+    h.solids = world.getSolids();
+  }
+  for (const s of senseis) {
+    s.worldW = world.w;
+    s.worldH = world.h;
+    s.solids = world.getSolids();
+  }
 }
 
 function createPlayer() {
@@ -88,6 +108,28 @@ function keyPressed() {
   if (key === 'j' || key === 'J') {
     combat.parry();
   }
+  if (key === 'e' || key === 'E') {
+    // rescue hostage
+    for (let h of hostages) {
+      if (!h.rescued && dist(h.pos.x, h.pos.y, player.pos.x, player.pos.y) < 80) {
+        h.rescued = true;
+        h.rescueTarget = createPlayerSafetyPos();
+        hud.showMessage("Hostage rescued!", 120);
+        hud.score += 100;
+        hud.setEPrompt("");
+        break;
+      }
+    }
+    // talk to sensei
+    for (let s of senseis) {
+      if (dist(s.pos.x, s.pos.y, player.pos.x, player.pos.y) < 80 && s.dialogueCooldown <= 0 && s.talkTimer <= 0) {
+        s.talkTimer = 60;
+        hud.setDialogue("Sensei: Seek balance within.");
+        hud.setEPrompt("");
+        break;
+      }
+    }
+  }
 }
 
 function updatePlay() {
@@ -105,8 +147,32 @@ function updatePlay() {
       ninja.update(player, ninjas, world.getAvoidables());
     }
 
+    // update hostages
+    for (let h of hostages) {
+      h.update(player, hostages);
+      if (dist(h.pos.x, h.pos.y, player.pos.x, player.pos.y) < 80 && !h.rescued) {
+        hud.setEPrompt("Press E to rescue");
+      } else {
+        hud.setEPrompt("");
+      }
+    }
+
+    // update senseis
+    for (let s of senseis) {
+      s.update(player, senseis);
+      if (dist(s.pos.x, s.pos.y, player.pos.x, player.pos.y) < 80 && s.dialogueCooldown <= 0 && s.talkTimer <= 0) {
+        hud.setEPrompt("Press E to talk");
+      } else {
+        hud.setEPrompt("");
+      }
+    }
+
     const hpBefore = hud.hp;
     combat.update(player, ninjas, hitStop, sparks, blood);
+
+    // update HUD zone and hidden status
+    hud.setZone(world.zoneAt(player.pos.x, player.pos.y));
+    hud.setHidden(world.isHiding(player.pos.x, player.pos.y));
     hud.hp = combat.playerHp;
     if (hud.hp < hpBefore) hud.posture = min(hud.maxPosture, hud.posture + 20);
 
@@ -150,6 +216,16 @@ function drawWorld() {
   for (const ninja of ninjas) {
     if (!world.isVisible(ninja.pos.x - 32, ninja.pos.y - 48, 64, 80, camera)) continue;
     layers.push({ depth: ninja.pos.y + 20, draw: () => ninja.show() });
+  }
+  // hostages
+  for (const h of hostages) {
+    if (!world.isVisible(h.pos.x - h.r, h.pos.y - h.r, h.r * 2, h.r * 2, camera)) continue;
+    layers.push({ depth: h.pos.y, draw: () => h.show() });
+  }
+  // senseis
+  for (const s of senseis) {
+    if (!world.isVisible(s.pos.x - s.r, s.pos.y - s.r, s.r * 2, s.r * 2, camera)) continue;
+    layers.push({ depth: s.pos.y + 20, draw: () => s.show() });
   }
   for (const spark of sparks) {
     if (!world.isVisible(spark.pos.x - 12, spark.pos.y - 12, 24, 24, camera)) continue;
