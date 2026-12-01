@@ -1,32 +1,32 @@
 # KAGE_Arena Session Prompt
 
 ## Current Session State
-- **Progress**: T01–T41b complete (all passed); T41c–T44 pending
-- **Next Task**: T41c (Zone 1: 3 waves + 3 hostages → Sensei heal/dialogue → Zone 2)
+- **Progress**: T01–T41c complete (all passed); T41d–T44 pending
+- **Next Task**: T41d (Combat balance: parry recoil, riposte damage, power scaling)
 - **Server**: Start with `python -m http.server 8001` from KAGE_Arena directory
 - **Verify**: Open http://localhost:8001, press ENTER, test gameplay
 
-## Zone Progression Story (Design Plan — from TASKS.md T41c..T41c3)
+## Zone Progression (T41c COMPLETE)
 
 ### Zone 1 — Village Courtyard (Green tint)
-- **Size**: 2400×1400 world, zone bounds ~0–800 X
+- **Size**: 2400×1400 world, zone bounds 0–800 X
 - **Waves**: 3 waves × 3 ninjas = 9 zone guards total (finite spawns at zone edges)
 - **Hostages**: 3 villagers placed near ninja spawns
 - **Sensei**: 2 senseis (captain sprite) wandering idle
 - **Objective**: Kill all 9 guards + rescue all 3 hostages
 - **Reward**: Sensei heals +30 HP + dialogue "Prepare for Bamboo Outskirts" → unlocks Zone 2
-- **Transition**: Player walks to zone boundary marker → camera pans / state changes
+- **Transition**: Player walks to zone boundary marker → auto-transition
 
 ### Zone 2 — Bamboo Outskirts (Grey tint)
-- **Zone bounds**: ~800–1600 X
+- **Zone bounds**: 800–1600 X
 - **Waves**: 4 waves × 3 ninjas = 12 zone guards total
 - **Hostages**: 4 villagers
 - **Sensei**: 1 sensei (heal + dialogue "The Shogun awaits at Crimson Shrine")
 - **Objective**: Kill all 12 guards + rescue all 4 hostages
-- **Transition**: Zone boundary → Zone 3
+- **Transition**: Auto-transition to Zone 3
 
 ### Zone 3 — Crimson Shrine (Red tint)
-- **Zone bounds**: ~1600–2400 X
+- **Zone bounds**: 1600–2400 X
 - **Boss**: Shogun (HP 50, power 20) — 1 wave
 - **Hostages**: 0
 - **Sensei**: 0
@@ -37,14 +37,12 @@
 - **Start**: Courtyard.jpg dimmed, no player sprite, "V" debug toggle, Enter → Zone 1
 - **Restart**: Victory screen → Enter → back to story Menu
 
-## Current Code State (T41b Complete + Recent Fixes)
+## Current Code State (T41c Complete)
 
-### Recent Fixes (commit d6851c6):
-- **hostage.js**: `exitTarget` fixed at rescue (no runaway y), `avoid(solids)` + `resolveObstacles(solids)` in rescued branch, 64px sprite, `alive` flag
-- **sensei.js**: `alive` flag, `pickWanderTarget()`, `facing`/`direction`, walk/idle anim 64px, maxSpeed 1.0
-- **sketch.js**: `player.hidden = world.isHiding(player)` before ninja update; `h.solids = world.getSolids()` each frame; `h.exitTarget = createVector(-200, h.pos.y)` on rescue
-- **world.js**: `isHiding()` rewritten to use bush visual footprint (generous, consistent) — player hidden when standing in/behind bush
-- **hud.js**: Zone subtitle, HIDDEN badge, E prompt, dialogue box, boss HP bar, victory screen, REC dot
+### Recent Changes:
+- **world.js**: Per-zone layouts (hostages[], senseis[], spawnPoints[], transitionMarker, bossSpawn), visual transition markers (glowing archways), getZoneLayout(), getTransitionMarker(), isAtTransition()
+- **spawner.js**: zoneWaveConfig (Z1: 3×3, Z2: 4×3, Z3: 1 boss), findPointInZone() uses zone.spawnPoints, spawnNextWave() handles normal + boss waves, recordKill() tracks per-zone kills, advanceZone(), getProgress()
+- **sketch.js**: Kaneki story Menu (state="menu"), zone state machine (play→transition→play→victory), startZone(), spawnNextWave(), checkZoneProgression() (all waves + all guards dead + all hostages rescued), triggerZoneComplete() (Sensei heal +30 HP + dialogue), victory screen, game over restart zone, V debug toggle in Menu
 
 ### Entities Available:
 - `entities/hostage.js` — Villager atlas (64px), idle/walk, E-key rescue → `rescued=true`, `exitTarget`, seeks off-screen left, avoids obstacles
@@ -52,10 +50,13 @@
 - `entities/shogun.js` — Shogun atlas, extends Ninja, boss HP 50, power 20
 
 ### sketch.js Key Elements:
-- `setup()`: 3 hostages at (400,500), (800,500), (600,300); 2 senseis at (250,820), (650,850)
-- `keyPressed()`: E rescues hostage (score +100) or talks to sensei (heal +30, dialogue)
-- `updatePlay()`: `player.hidden = world.isHiding(player)`; hostages/senseis get `solids` each frame
-- `drawWorld()`: Depth-sorted render with camera culling
+- `setup()`: initGame() creates player, combat, hud, spawner; world.zones[0] hostages/senseis
+- `keyPressed()`: ENTER starts Zone 1 from menu, advances transition, restarts victory/over; V toggles debug in menu; E rescues/talks
+- `updatePlay()`: player.hidden = world.isHiding(player); hostages/senseis get solids; checkZoneProgression()
+- `drawWorld()`: depth-sorted render with camera culling, debug overlay (V key)
+- `drawStory()`: Kaneki menu with dimmed courtyard.jpg, story text, controls
+- `drawTransition()`: zone clear message + next zone name
+- `drawVictory()`: victory screen with score + guards killed
 
 ### HUD (T40) Elements:
 - Zone subtitle: "ZONE: Village Courtyard" / "ZONE: Bamboo Outskirts" / "ZONE: Crimson Shrine"
@@ -65,25 +66,41 @@
 - REC dot: Top-right red circle when recording
 - Victory screen overlay
 
-## Task T41c — Zone Progression (Visual Gate)
+## Task T41d — Combat Balance (Visual Gate)
 
 ### Goals:
-1. `world.js` T41c: Define zone-specific layouts (bounds, tint, hostages, senseis, waves, guards) + transition markers
-2. `spawner.js` T41c2: ZoneWaveConfig — Zone 1 = 3 waves × 3 (9 guards), Zone 2 = 4 waves × 3 (12 guards), Zone 3 = 1 Shogun; track guardsKilled per zone
-3. `sketch.js` T41c3: Kaneki story Menu (courtyard.jpg dimmed, V debug toggle), Enter → Zone 1; zone progression logic (clear guards + hostages → Sensei heal/dialogue → unlock next zone); victory/restart
+1. Parry recoil ~4 units (shorter knockback)
+2. Shorter hurt animation/recovery
+3. Riposte heavy: 2 damage (boss takes 20, not lethal)
+4. Power-scaled damage: player power vs enemy power affects damage
+5. Keep J parry window, hitstop freeze, stealth assassination (+200)
 
-### Files to Edit (in order to avoid undefined deps):
-1. `systems/world.js` — Add zone layouts, transition markers, tint colors
-2. `systems/spawner.js` — Add zoneWaveConfig, per-zone spawn points, guardsKilled tracking
-3. `sketch.js` — Story Menu state, zone state machine, Sensei heal/dialogue trigger, zone transition, victory screen
+### Files to Edit:
+- `systems/combat.js` — balance constants, damage calc, recoil, riposte logic
 
 ### Verification:
 - Start server: `python -m http.server 8001`
-- Open http://localhost:8001 → Story Menu (dimmed courtyard.jpg, V toggle works)
-- Press ENTER → Zone 1 loads, 3 hostages, 2 senseis, 3 waves spawn sequentially
-- Kill 9 guards + rescue 3 hostages → Sensei heals +30 HP + dialogue → Zone 2 unlocks
-- Zone 2: 4 waves × 3, 4 hostages, 1 sensei → clear → Zone 3
-- Zone 3: Shogun boss, HP bar → defeat → Victory screen → Enter → back to Menu
+- Open http://localhost:8001
+- Play Zone 1: test parry feels responsive, knockback short
+- Test riposte damage on normal ninja (3 HP → 1 hit kill) and Shogun (50 HP → multiple ripostes)
+- Visual confirmation on localhost:8001
+
+## Task T41e — Damp Hurt Velocity (Visual Gate)
+
+### Goals:
+1. Damp hurt-state velocity so parry/hit knockback settles (~20–30px) instead of sliding
+2. Apply friction/damping when ninja/player in hurt state
+3. Ensure knockback doesn't cause infinite slide
+
+### Files to Edit:
+- `entities/ninja.js` — add velocity damping in hurt state
+- `entities/player.js` — add velocity damping in hurt/i-frame state
+
+### Verification:
+- Start server: `python -m http.server 8001`
+- Open http://localhost:8001
+- Get hit by ninja or parry: knockback should stop within ~30px
+- Visual confirmation on localhost:8001
 
 ## How to Start Each New Session
 
@@ -118,10 +135,10 @@ node "$env:TEMP\opencode\kage-e2e.mjs" --smoke
 ```
 
 ## Known Issues & Workarounds
-- **Zone progression not implemented**: T41c..T41c3 pending
-- **Sensei zone restriction**: Will be handled in T41c zone logic (Sensei only in Zone 1/2)
-- **Background plain until zone tints**: T41c world.js adds tints
-- **No story context visible**: Kaneki story Menu in T41c3
+- **Combat balance not tuned**: T41d pending
+- **Hurt velocity sliding**: T41e pending
+- **Background plain until zone tints**: Done in T41c world.js
+- **No story context visible**: Kaneki story Menu done in T41c
 
 ## Approval Protocol
 - `node --check <filename>.js` → must pass (no syntax errors)
