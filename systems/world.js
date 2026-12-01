@@ -5,9 +5,67 @@ class World {
     this.h = 1400;
     this.clock = 0;
     this.zones = [
-      { name: "Village Courtyard", x: 0, w: 800, tint: [226, 190, 120, 26] },
-      { name: "Bamboo Outskirts", x: 800, w: 800, tint: [70, 160, 110, 34] },
-      { name: "Crimson Shrine", x: 1600, w: 800, tint: [190, 70, 80, 40] }
+      {
+        name: "Village Courtyard",
+        x: 0,
+        w: 800,
+        tint: [226, 190, 120, 26],
+        waves: 3,
+        guardsPerWave: 3,
+        hostages: [
+          { x: 400, y: 500 },
+          { x: 800, y: 500 },
+          { x: 600, y: 300 }
+        ],
+        senseis: [
+          { x: 250, y: 820 },
+          { x: 650, y: 850 }
+        ],
+        spawnPoints: [
+          { x: -80, y: 700 },
+          { x: 880, y: 700 },
+          { x: 400, y: -80 }
+        ],
+        transitionMarker: { x: 780, y: 700, w: 40, h: 100 }
+      },
+      {
+        name: "Bamboo Outskirts",
+        x: 800,
+        w: 800,
+        tint: [70, 160, 110, 34],
+        waves: 4,
+        guardsPerWave: 3,
+        hostages: [
+          { x: 1000, y: 500 },
+          { x: 1200, y: 400 },
+          { x: 1400, y: 600 },
+          { x: 1100, y: 300 }
+        ],
+        senseis: [
+          { x: 1350, y: 800 }
+        ],
+        spawnPoints: [
+          { x: 720, y: 700 },
+          { x: 1680, y: 700 },
+          { x: 1200, y: -80 }
+        ],
+        transitionMarker: { x: 1580, y: 700, w: 40, h: 100 }
+      },
+      {
+        name: "Crimson Shrine",
+        x: 1600,
+        w: 800,
+        tint: [190, 70, 80, 40],
+        waves: 1,
+        guardsPerWave: 0,
+        hostages: [],
+        senseis: [],
+        spawnPoints: [
+          { x: 2000, y: 700 }
+        ],
+        bossSpawn: { x: 2000, y: 600 },
+        transitionMarker: null
+      }
     ];
     this.obstacles = [];
     this.bushes = [];
@@ -148,6 +206,26 @@ class World {
     return x < 0 ? this.zones[0] : this.zones[this.zones.length - 1];
   }
 
+  getZoneLayout(zoneIndex) {
+    return this.zones[zoneIndex] || this.zones[0];
+  }
+
+  getTransitionMarker(zoneIndex) {
+    const zone = this.zones[zoneIndex];
+    return zone ? zone.transitionMarker : null;
+  }
+
+  isAtTransition(player, zoneIndex) {
+    const marker = this.getTransitionMarker(zoneIndex);
+    if (!marker || !player || !player.pos) return false;
+    return (
+      player.pos.x >= marker.x - marker.w / 2 &&
+      player.pos.x <= marker.x + marker.w / 2 &&
+      player.pos.y >= marker.y - marker.h / 2 &&
+      player.pos.y <= marker.y + marker.h / 2
+    );
+  }
+
   isHiding(player) {
     if (!player || !player.pos) return false;
     const px = player.pos.x;
@@ -222,6 +300,36 @@ class World {
     strokeWeight(2);
     for (let i = 1; i < this.zones.length; i++) {
       line(this.zones[i].x, 0, this.zones[i].x, this.h);
+    }
+    this.showTransitionMarkers(offset);
+    pop();
+  }
+
+  showTransitionMarkers(offset) {
+    push();
+    for (let i = 0; i < this.zones.length - 1; i++) {
+      const marker = this.zones[i].transitionMarker;
+      if (!marker) continue;
+      const mx = marker.x - offset.x;
+      const my = marker.y - offset.y;
+      const mw = marker.w;
+      const mh = marker.h;
+      if (mx + mw < 0 || mx > width || my + mh < 0 || my > height) continue;
+      noFill();
+      stroke(100, 220, 180, 120 + 60 * sin(this.clock * 0.05));
+      strokeWeight(3);
+      arc(mx, my + mh / 2, mw * 1.5, mh, PI, TWO_PI);
+      stroke(100, 220, 180, 60 + 40 * sin(this.clock * 0.05));
+      strokeWeight(6);
+      arc(mx, my + mh / 2, mw * 2, mh * 1.3, PI, TWO_PI);
+      fill(100, 220, 180, 30);
+      noStroke();
+      rect(mx - mw / 2, my, mw, mh / 2);
+      fill(255, 255, 255, 200);
+      noStroke();
+      textAlign(CENTER, CENTER);
+      textSize(12);
+      text("NEXT ZONE", mx, my + mh / 4);
     }
     pop();
   }
