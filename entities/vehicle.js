@@ -6,6 +6,7 @@ class Vehicle {
     this.maxSpeed = maxSpeed;
     this.maxForce = maxForce;
     this.r = 8;
+    this.desired = createVector(0, 0);
   }
 
   applyForce(force) {
@@ -28,6 +29,7 @@ class Vehicle {
       speed = constrain(speed, 0, this.maxSpeed);
     }
     desired.setMag(speed);
+    this.desired = desired.copy();
     const steer = p5.Vector.sub(desired, this.vel);
     steer.limit(this.maxForce);
     return steer;
@@ -102,6 +104,79 @@ class Vehicle {
     else if (this.pos.x < -this.r) this.pos.x = width + this.r;
     if (this.pos.y > height + this.r) this.pos.y = -this.r;
     else if (this.pos.y < -this.r) this.pos.y = height + this.r;
+  }
+
+  worldBounds(w, h) {
+    const minX = this.r;
+    const maxX = w - this.r;
+    const minY = this.r;
+    const maxY = h - this.r;
+    if (this.pos.x < minX) {
+      this.pos.x = minX;
+      this.vel.x = 0;
+    } else if (this.pos.x > maxX) {
+      this.pos.x = maxX;
+      this.vel.x = 0;
+    }
+    if (this.pos.y < minY) {
+      this.pos.y = minY;
+      this.vel.y = 0;
+    } else if (this.pos.y > maxY) {
+      this.pos.y = maxY;
+      this.vel.y = 0;
+    }
+  }
+
+  resolveObstacles(obstacles) {
+    if (!obstacles) return;
+    for (const obstacle of obstacles) {
+      const ow = obstacle.bounds ? obstacle.bounds.w : obstacle.r * 2;
+      const oh = obstacle.bounds ? obstacle.bounds.h : obstacle.r * 2;
+      const dx = this.pos.x - obstacle.pos.x;
+      const dy = this.pos.y - obstacle.pos.y;
+      const overlapX = this.r + ow / 2 - Math.abs(dx);
+      const overlapY = this.r + oh / 2 - Math.abs(dy);
+      if (overlapX <= 0 || overlapY <= 0) continue;
+      if (overlapX < overlapY) {
+        const dir = dx < 0 ? -1 : 1;
+        this.pos.x += dir * overlapX;
+        if (this.vel.x * dir < 0) this.vel.x = 0;
+      } else {
+        const dir = dy < 0 ? -1 : 1;
+        this.pos.y += dir * overlapY;
+        if (this.vel.y * dir < 0) this.vel.y = 0;
+      }
+    }
+  }
+
+  drawVector(vector, col = [255, 90, 90]) {
+    if (!vector || vector.mag() < 0.5) return;
+    const end = p5.Vector.add(this.pos, vector);
+    push();
+    stroke(col);
+    strokeWeight(1.5);
+    line(this.pos.x, this.pos.y, end.x, end.y);
+    const head = Math.min(8, vector.mag() * 0.4);
+    if (head > 2) {
+      push();
+      translate(end.x, end.y);
+      rotate(vector.heading());
+      line(0, 0, -head, -head * 0.5);
+      line(0, 0, -head, head * 0.5);
+      pop();
+    }
+    pop();
+  }
+
+  showDebug() {
+    this.drawVector(this.desired, [70, 200, 255]);
+    this.drawVector(this.vel, [120, 255, 120]);
+    push();
+    noFill();
+    stroke(255, 255, 255, 90);
+    rectMode(CENTER);
+    rect(this.pos.x, this.pos.y, this.r * 2, this.r * 2);
+    pop();
   }
 
   show() {

@@ -11,7 +11,6 @@ let recorder;
 let sparks = [];
 let blood = [];
 let state = "menu";
-let damageCooldown = 0;
 
 function preload() {
   assetLoader = new AssetLoader();
@@ -42,7 +41,6 @@ function startGame() {
   hud = new Hud();
   sparks = [];
   blood = [];
-  damageCooldown = 0;
   startWave(1);
 }
 
@@ -77,8 +75,9 @@ function keyPressed() {
   if (state !== "play") return;
 
   if (key === 'k' || key === 'K') {
+    const beforeScore = combat.score;
     const hits = combat.attack(player, ninjas, hitStop, sparks, blood);
-    hud.score += hits * 100;
+    hud.score += hits * 100 + (combat.score - beforeScore);
   }
   if (key === 'j' || key === 'J') {
     combat.parry();
@@ -91,13 +90,15 @@ function updatePlay() {
   if (!frozen) {
     player.handleInput();
     player.update();
-    player.edges();
 
     for (let ninja of ninjas) {
       ninja.update(player, ninjas, obstacles);
     }
 
-    combat.update(player, ninjas, hitStop, sparks);
+    const hpBefore = hud.hp;
+    combat.update(player, ninjas, hitStop, sparks, blood);
+    hud.hp = combat.playerHp;
+    if (hud.hp < hpBefore) hud.posture = min(hud.maxPosture, hud.posture + 20);
 
     for (let spark of sparks) {
       spark.update();
@@ -109,18 +110,9 @@ function updatePlay() {
     hud.update();
     hud.posture = max(0, hud.posture - 0.4);
 
-    if (damageCooldown > 0) damageCooldown--;
-    for (let ninja of ninjas) {
-      if (damageCooldown <= 0 && p5.Vector.dist(player.pos, ninja.pos) < 60) {
-        hud.hp = max(0, hud.hp - 10);
-        hud.posture = min(hud.maxPosture, hud.posture + 20);
-        damageCooldown = 40;
-        if (hud.hp <= 0) {
-          gameOver();
-          return;
-        }
-        break;
-      }
+    if (hud.hp <= 0) {
+      gameOver();
+      return;
     }
   }
 
@@ -155,7 +147,7 @@ function drawWorld() {
     noFill();
     stroke(120, 220, 255, 160);
     strokeWeight(2);
-    circle(player.pos.x, player.pos.y, combat.parryRange * 2);
+    circle(player.pos.x, player.pos.y, (player.r + 26) * 2);
     pop();
   }
 }

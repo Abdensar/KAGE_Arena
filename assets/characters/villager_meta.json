@@ -1,0 +1,139 @@
+﻿{
+  "character": "villager",
+  "frame_width": 64,
+  "frame_height": 64,
+  "animations": {
+    "idle": {
+      "frames": 1,
+      "row": 0,
+      "directions": {
+        "down": {
+          "start_col": 0,
+          "frame_count": 1
+        },
+        "left": {
+          "start_col": 1,
+          "frame_count": 1
+        },
+        "up": {
+          "start_col": 2,
+          "frame_count": 1
+        },
+        "right": {
+          "start_col": 3,
+          "frame_count": 1
+        }
+      }
+    },
+    "walk": {
+      "frames": 8,
+      "row": 1,
+      "directions": {
+        "down": {
+          "start_col": 0,
+          "frame_count": 8
+        },
+        "left": {
+          "start_col": 8,
+          "frame_count": 8
+        },
+        "up": {
+          "start_col": 16,
+          "frame_count": 8
+        },
+        "right": {
+          "start_col": 24,
+          "frame_count": 8
+        }
+      }
+    },
+    "slash": {
+      "frames": 6,
+      "row": 2,
+      "directions": {
+        "down": {
+          "start_col": 0,
+          "frame_count": 6
+        },
+        "left": {
+          "start_col": 6,
+          "frame_count": 6
+        },
+        "up": {
+          "start_col": 12,
+          "frame_count": 6
+        },
+        "right": {
+          "start_col": 18,
+          "frame_count": 6
+        }
+      }
+    },
+    "thrust": {
+      "frames": 8,
+      "row": 3,
+      "directions": {
+        "down": {
+          "start_col": 0,
+          "frame_count": 8
+        },
+        "left": {
+          "start_col": 8,
+          "frame_count": 8
+        },
+        "up": {
+          "start_col": 16,
+          "frame_count": 8
+        },
+        "right": {
+          "start_col": 24,
+          "frame_count": 8
+        }
+      }
+    },
+    "hurt": {
+      "frames": 6,
+      "row": 4,
+      "directions": {
+        "down": {
+          "start_col": 0,
+          "frame_count": 6
+        },
+        "left": {
+          "start_col": 6,
+          "frame_count": 6
+        },
+        "up": {
+          "start_col": 12,
+          "frame_count": 6
+        },
+        "right": {
+          "start_col": 18,
+          "frame_count": 6
+        }
+      }
+    },
+    "death": {
+      "frames": 6,
+      "row": 5,
+      "directions": {
+        "down": {
+          "start_col": 0,
+          "frame_count": 6
+        },
+        "left": {
+          "start_col": 6,
+          "frame_count": 6
+        },
+        "up": {
+          "start_col": 12,
+          "frame_count": 6
+        },
+        "right": {
+          "start_col": 18,
+          "frame_count": 6
+        }
+      }
+    }
+  }
+}

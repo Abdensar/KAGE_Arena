@@ -1,7 +1,7 @@
 class Sliders {
   constructor() {
     this.panel = createDiv("");
-    this.panel.position(20, height - 150);
+    this.panel.position(20, height - 175);
     this.panel.style('font', '11px monospace');
     this.panel.style('color', '#c8d2e0');
     this.panel.style('background', 'rgba(10, 12, 16, 0.7)');

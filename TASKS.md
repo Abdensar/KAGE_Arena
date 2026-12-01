@@ -45,14 +45,34 @@ NOTE: Every task that creates entities/*.js or systems/*.js also adds a <script>
 - [x] T26 Create `systems/recorder.js` — Recorder (MediaRecorder start/stop/download)
 - [x] T27 Edit @sketch.js — R key toggle
 
-## P8 — Docs (80%)   gate: README has MON EXPERIENCE + IA disclosure
-- [ ] T28 Create `README.md` — desc + MON EXPERIENCE (why/behaviors/tuning/difficulties/proud/IA)
-- [ ] T29 Create `CREDITS.md` — LPC attribution
+## P8A — Core systems & combat upgrades (gate: patrol→alert, stealth kill, hurt/knockback, boss-ready combat)
+- [x] T28 Edit @entities/vehicle.js — add `worldBounds(w, h)` (clamp inside world, zero velocity at edges), `resolveObstacles(obstacles)` (AABB footprint push-out; circles stay for avoid), and steering debug helpers (`drawVector`, `showDebug`; cache desired in seek)
+- [x] T29 Edit @entities/player.js — slash animation (Row 2) on K, hurt animation + knockback + red flash + i-frames, hidden alpha (bush), facing vector, world bounds + solid collision
+- [x] T30 Edit @entities/ninja.js — patrol wander → vision cone → alert pursue (lost-sight timer), slash/hurt/death animations, multi-hit HP (3), attack cooldown, world bounds + collision
+- [x] T31 Edit @systems/combat.js — stealth assassination (+200 when hidden/behind) vs multi-hit duel, enemy slash damage + player knockback, keep J parry, boss-aware hit handling
+- [x] T31b Edit @entities/ninja.js — contact slash: start only when facing player within 40px + short windup lunge
+- [x] T31c Edit @systems/combat.js — damage/parry only at true contact + facing (whiff behind); keep windup/riposte
+- [x] T31d Edit @sketch.js — remove legacy 60px proximity damage, combat owns HP, sync hud hp/score, pass blood, drop player.edges() overwrite
+- [x] T32 Edit @systems/sliders.js — fix bottom clipping: position panel at `height - 175`
 
-## P9 — Deploy (90%)   gate: live URL playable
-- [ ] T30 Deploy — git init, commit, push, enable GitHub Pages, verify URL
+## P8B — 2400×1400 scrollable village (gate: walk 3 zones, hide in bushes, solid props)
+- [x] T33 Edit @entities/assetLoader.js — dynamic preload: 5 characters (atlas+meta: player, ninja, villager, captain, shogun), stone_tile.jpg, assets/props/*.png, assets/fx/*.png, courtyard.jpg (menu only); leaf_/snow/heart are horizontal strips — draw one frame, never the strip
+- [x] T34 Edit @entities/obstacle.js — sprite props with base anchoring, scale (16×16 bush/crate/pot ×2.5–3), AABB base footprint + `r` for avoid, `isBush` hiding flag, depth-sorted `show()`
+- [x] T35 Create `systems/world.js` (+ <script> in index.html) — 2400×1400, 3 zones (Village Courtyard → Bamboo Outskirts → Crimson Shrine), tiled stone ground + zone tints, hand-placed props, 6–8 hiding bushes, ambient fx (single strip frames), camera `getOffset(player)` clamped, `zoneAt()`/`isHiding()`, cull offscreen
+- [x] T36 Edit @systems/spawner.js — finite zone-guard spawns: world/zone-aware points at zone edges/offscreen, clear of solids and bushes; stop using canvas width/height — harness PASS; visual confirmation at T41a
 
-## P10 — Polish + bonus (100%)
-- [ ] T31 Edit @sketch.js — steering-vector debug overlay (toggle key)
-- [ ] T32 Edit @entities/vehicle.js — debug draw helpers
-- [ ] OPT: brute.js (flee), trails, sound, tiny NN brain — only if time remains
+## P8C — Story, hostages, Sensei & Shogun (gate: world visible, rescue/heal flow, boss, victory)
+- [ ] T41a Edit @sketch.js — camera + World render + wiring: 2400×1400 tiled ground/props depth sort, player world placement/collision, culling, `spawner.setWorld(world)` + pass player — VISUAL GATE (world + zone-edge guards)
+- [ ] T37 Create `entities/hostage.js` (+ <script> in index.html) — Hostage extends Vehicle (villager atlas, idle/walk; E when near → rescued, `arrive()` to safety); code checkpoint, visible at T41b
+- [ ] T38 Create `entities/sensei.js` (+ <script> in index.html) — Sensei extends Vehicle (captain atlas, wander/idle; E to talk → heal +30 HP, dialogue + cooldown); code checkpoint, visible at T41b
+- [ ] T39 Create `entities/shogun.js` (+ <script> in index.html) — Shogun extends Ninja (shogun atlas; boss HP 50, power 20, pursue/slash/avoid); code checkpoint, visible at T41c
+- [ ] T40 Edit @systems/hud.js — zone subtitle, HIDDEN badge, E prompt, dialogue box, Shogun boss HP bar, victory screen (+ optional REC dot); code checkpoint, visible at T41b/c
+- [ ] T41b Edit @sketch.js — stealth wiring + Hostage/Sensei spawns, E interactions, HUD prompts — VISUAL GATE
+- [ ] T41c Edit @sketch.js — Shogun boss in Zone 3 + boss bar, finite zone guards, Kaneki story Menu (courtyard.jpg dimmed, no player sprite), V debug toggle, victory/restart — VISUAL GATE
+- [ ] T41d Edit @systems/combat.js — balance: parry recoil ~4 + shorter hurt, riposte heavy 2 dmg (boss 20) not lethal, power-scaled damage — VISUAL GATE
+- [ ] T41e Edit @entities/ninja.js — damp hurt-state velocity so parry/hit knockback settles (~20–30px) instead of sliding — VISUAL GATE
+
+## P9 — Docs & deploy (gate: README + live URL)
+- [ ] T42 Create `README.md` — desc + Kaneki's story + 7 steering behaviors + stealth/village + MON EXPERIENCE + IA disclosure
+- [ ] T43 Create `CREDITS.md` — LPC + NinjaAdventure CC0 + Eastern_Themed_Set attribution
+- [ ] T44 Deploy — final commit, push, enable GitHub Pages, verify live URL
