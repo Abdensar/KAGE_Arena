@@ -7,6 +7,15 @@ class Spawner {
     this.world = world;
     this.margin = margin;
     this.sideCursor = 0;
+    this.currentZoneIndex = 0;
+    this.waveIndex = 0;
+    this.guardsKilled = 0;
+    this.zoneGuardsKilled = [0, 0, 0];
+    this.zoneWaveConfig = [
+      { waves: 3, guardsPerWave: 3, isBoss: false },
+      { waves: 4, guardsPerWave: 3, isBoss: false },
+      { waves: 1, guardsPerWave: 0, isBoss: true }
+    ];
   }
 
   setWorld(world) {
@@ -73,6 +82,24 @@ class Spawner {
     return best || this.ringPoint(player);
   }
 
+  findPointInZone(zone, solids, bushes, placed) {
+    if (!zone || !zone.spawnPoints || zone.spawnPoints.length === 0) return this.ringPoint({ pos: createVector(zone.x + zone.w / 2, this.world.h / 2) });
+    let best = null;
+    let bestDist = -1;
+    for (let attempt = 0; attempt < 48; attempt++) {
+      const spawnIdx = attempt % zone.spawnPoints.length;
+      const sp = zone.spawnPoints[spawnIdx];
+      const point = createVector(sp.x + random(-80, 80), sp.y + random(-80, 80));
+      if (this.isClear(point, null, solids, bushes, placed)) return point;
+      const dist = point.x; // prefer further right
+      if (dist > bestDist) {
+        bestDist = dist;
+        best = point;
+      }
+    }
+    return best || createVector(zone.spawnPoints[0].x, zone.spawnPoints[0].y);
+  }
+
   spawnWave(count, player = null) {
     const ninjas = [];
     const solids = this.world ? this.world.getSolids() : [];
@@ -81,19 +108,72 @@ class Spawner {
     if (this.world) {
       const cx = player && player.pos ? player.pos.x : this.world.w / 2;
       zone = this.world.zoneAt(cx);
+      this.currentZoneIndex = this.world.zones.indexOf(zone);
     }
 
     for (let i = 0; i < count; i++) {
-      const point = this.findPoint(player, zone, solids, bushes, ninjas);
+      const point = zone ? this.findPointInZone(zone, solids, bushes, ninjas) : this.findPoint(player, zone, solids, bushes, ninjas);
       const ninja = new Ninja(point.x, point.y);
       if (this.world) {
         ninja.worldW = this.world.w;
         ninja.worldH = this.world.h;
         ninja.solids = solids;
-        ninja.spawnZone = zone.name;
+        ninja.spawnZone = zone ? zone.name : "Unknown";
       }
       ninjas.push(ninja);
     }
     return ninjas;
+  }
+
+  spawnNextWave(player) {
+    const config = this.zoneWaveConfig[this.currentZoneIndex];
+    if (!config) return [];
+    if (this.waveIndex >= config.waves) return [];
+    if (config.isBoss) {
+      const zone = this.world ? this.world.zones[this.currentZoneIndex] : null;
+      const bossPos = zone && zone.bossSpawn ? createVector(zone.bossSpawn.x, zone.bossSpawn.y) : createVector(this.world.w - 200, this.world.h / 2);
+      const boss = new Shogun(bossPos.x, bossPos.y);
+      if (this.world) {
+        boss.worldW = this.world.w;
+        boss.worldH = this.world.h;
+        boss.solids = this.world.getSolids();
+        boss.spawnZone = zone ? zone.name : "Unknown";
+      }
+      this.waveIndex++;
+      return [boss];
+    }
+    const count = config.guardsPerWave;
+    const wave = this.spawnWave(count, player);
+    this.waveIndex++;
+    return wave;
+  }
+
+  getCurrentZoneConfig() {
+    return this.zoneWaveConfig[this.currentZoneIndex] || this.zoneWaveConfig[0];
+  }
+
+  isZoneCleared() {
+    const config = this.getCurrentZoneConfig();
+    return this.waveIndex >= config.waves && this.zoneGuardsKilled[this.currentZoneIndex] >= config.waves * config.guardsPerWave;
+  }
+
+  recordKill() {
+    this.guardsKilled++;
+    if (this.currentZoneIndex >= 0 && this.currentZoneIndex < this.zoneGuardsKilled.length) {
+      this.zoneGuardsKilled[this.currentZoneIndex]++;
+    }
+  }
+
+  advanceZone() {
+    this.currentZoneIndex++;
+    this.waveIndex = 0;
+    this.sideCursor = 0;
+  }
+
+  getProgress() {
+    const config = this.getCurrentZoneConfig();
+    const totalWaves = config.waves;
+    const completedWaves = Math.min(this.waveIndex, totalWaves);
+    return { zone: this.currentZoneIndex, wave: completedWaves, totalWaves, guardsKilled: this.guardsKilled };
   }
 }
