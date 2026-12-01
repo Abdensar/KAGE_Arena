@@ -7,6 +7,7 @@ let hitStop;
 let hud;
 let sliders;
 let assetLoader;
+let recorder;
 let sparks = [];
 let blood = [];
 let state = "menu";
@@ -30,6 +31,7 @@ function setup() {
   hitStop = new HitStop();
   hud = new Hud();
   sliders = new Sliders();
+  recorder = new Recorder();
 }
 
 function startGame() {
@@ -59,6 +61,15 @@ function keyPressed() {
   if (keyCode === ENTER) {
     if (state === "menu" || state === "over") {
       startGame();
+    }
+    return;
+  }
+
+  if (key === 'r' || key === 'R') {
+    if (recorder.recording) {
+      recorder.stop();
+    } else {
+      recorder.start();
     }
     return;
   }

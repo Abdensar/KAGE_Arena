@@ -42,8 +42,8 @@ NOTE: Every task that creates entities/*.js or systems/*.js also adds a <script>
 - [x] T25 Edit @sketch.js — init loader, start game after load
 
 ## P7 — Recorder (70%)   gate: R downloads webm
-- [ ] T26 Create `systems/recorder.js` — Recorder (MediaRecorder start/stop/download)
-- [ ] T27 Edit @sketch.js — R key toggle
+- [x] T26 Create `systems/recorder.js` — Recorder (MediaRecorder start/stop/download)
+- [x] T27 Edit @sketch.js — R key toggle
 
 ## P8 — Docs (80%)   gate: README has MON EXPERIENCE + IA disclosure
 - [ ] T28 Create `README.md` — desc + MON EXPERIENCE (why/behaviors/tuning/difficulties/proud/IA)
