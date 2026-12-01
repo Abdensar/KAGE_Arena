@@ -276,11 +276,10 @@ function updatePlay() {
 function checkZoneProgression() {
   const cfg = spawner.getCurrentZoneConfig();
   const zone = world.zones[spawner.currentZoneIndex];
-  const allWavesDone = spawner.waveIndex >= cfg.waves;
   const allGuardsDead = ninjas.length === 0;
   const allHostagesRescued = hostages.every(h => h.rescued);
 
-  if (allWavesDone && allGuardsDead) {
+  if (allGuardsDead) {
     if (cfg.isBoss) {
       state = "victory";
       victoryTimer = 0;
@@ -288,13 +287,14 @@ function checkZoneProgression() {
       return;
     }
 
-    if (allHostagesRescued) {
-      triggerZoneComplete();
+    if (spawner.waveIndex < cfg.waves) {
+      spawnNextWave();
       return;
     }
 
-    if (allGuardsDead) {
-      spawnNextWave();
+    if (allHostagesRescued) {
+      triggerZoneComplete();
+      return;
     }
   }
 }
