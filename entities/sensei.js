@@ -1,8 +1,9 @@
 class Sensei extends Vehicle {
   constructor(x, y, assets = null) {
-    super(x, y, 3.5, 0.15);
+    super(x, y, 1.0, 0.08);
     this.r = 16;
     this.state = "wander";
+    this.alive = true;
     this.assets = assets || (typeof assetLoader !== "undefined" ? assetLoader : null);
     this.talkTimer = 0;
     this.dialogueCooldown = 0;
@@ -13,7 +14,9 @@ class Sensei extends Vehicle {
     this.anim = this.meta ? new AnimationController(this.meta) : null;
     this.animClock = 0;
     this.wanderTimer = 0;
-    this.wanderTarget = createVector(0, 0);
+    this.wanderTarget = null;
+    this.facing = createVector(0, 1);
+    this.direction = "down";
   }
 
   pickWanderTarget() {
@@ -42,22 +45,35 @@ class Sensei extends Vehicle {
 
     if (this.dialogueCooldown > 0) this.dialogueCooldown--;
 
-    if (player && !this.talkTimer > 0 && dist(this.pos.x, this.pos.y, player.pos.x, player.pos.y) < 80 && this.dialogueCooldown <= 0) {
-      this.talkTimer = 60;
-    }
-
     if (this.wanderTimer > 0) {
       this.wanderTimer--;
-      if (this.wanderTimer <= 0) this.pickWanderTarget();
+    } else {
+      this.pickWanderTarget();
     }
 
     if (this.wanderTarget) {
       this.applyForce(this.seek(this.wanderTarget));
+      if (p5.Vector.dist(this.pos, this.wanderTarget) < 20) this.wanderTarget = null;
     }
 
     super.update();
     this.vel.limit(this.maxSpeed);
+    this.updateFacing();
     this.worldBounds(this.worldW || width, this.worldH || height);
+  }
+
+  updateFacing() {
+    if (this.vel.magSq() > 0.04) {
+      this.facing.set(this.vel.x, this.vel.y).normalize();
+      this.animClock++;
+    } else {
+      this.animClock = 0;
+    }
+    if (abs(this.facing.x) > abs(this.facing.y)) {
+      this.direction = this.facing.x > 0 ? "right" : "left";
+    } else if (this.facing.magSq() > 0) {
+      this.direction = this.facing.y > 0 ? "down" : "up";
+    }
   }
 
   healPlayer(player) {
@@ -72,12 +88,13 @@ class Sensei extends Vehicle {
       return;
     }
 
-    const animation = "idle";
-    let frame = 0;
+    const moving = this.vel.magSq() > 0.04;
+    const animation = moving ? "walk" : "idle";
     let frameCount = Math.max(1, this.anim.getFrameCount(animation, this.direction));
+    let frame = moving ? Math.floor(this.animClock / 6) % frameCount : 0;
 
     const rect = this.anim.getFrameRect(animation, this.direction, frame);
-    const size = 48;
+    const size = 64;
 
     push();
     noStroke();

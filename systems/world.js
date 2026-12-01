@@ -150,12 +150,16 @@ class World {
 
   isHiding(player) {
     if (!player || !player.pos) return false;
-    const footY = player.pos.y + 20;
+    const px = player.pos.x;
+    const py = player.pos.y;
     const pr = player.r || 12;
     for (const bush of this.bushes) {
+      const halfW = (bush.w || bush.r * 2) / 2;
+      const height = bush.h || bush.r * 2;
       if (
-        Math.abs(player.pos.x - bush.pos.x) <= bush.bounds.w / 2 + pr * 0.6 &&
-        Math.abs(footY - bush.pos.y) <= bush.bounds.h / 2 + 8
+        Math.abs(px - bush.pos.x) <= halfW + pr &&
+        py >= bush.pos.y - height &&
+        py <= bush.pos.y + 24
       ) return true;
     }
     return false;

@@ -12,6 +12,7 @@ class Hud {
     this.hidden = false;
     this.ePrompt = "";
     this.dialogue = "";
+    this.dialogueTimer = 0;
     this.bossHp = null;
     this.victory = false;
     this.recording = false;
@@ -19,6 +20,10 @@ class Hud {
 
   update() {
     if (this.messageTimer > 0) this.messageTimer--;
+    if (this.dialogueTimer > 0) {
+      this.dialogueTimer--;
+      if (this.dialogueTimer === 0) this.dialogue = "";
+    }
   }
 
   showMessage(text, frames = 90) {
@@ -38,8 +43,9 @@ class Hud {
     this.ePrompt = text;
   }
 
-  setDialogue(text) {
+  setDialogue(text, frames = 180) {
     this.dialogue = text;
+    this.dialogueTimer = text ? frames : 0;
   }
 
   setBossHp(hp, maxHp) {

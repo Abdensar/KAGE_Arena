@@ -4,8 +4,10 @@ class Hostage extends Vehicle {
     this.r = 16;
     this.state = "idle";
     this.assets = assets || (typeof assetLoader !== "undefined" ? assetLoader : null);
+    this.alive = true;
     this.rescued = false;
     this.rescueTarget = null;
+    this.exitTarget = null;
     this.eTimer = 0;
     this.meta = this.assets ? this.assets.getMeta("villager") : null;
     this.anim = this.meta ? new AnimationController(this.meta) : null;
@@ -18,11 +20,15 @@ class Hostage extends Vehicle {
     if (!this.alive) return;
 
     if (this.rescued) {
-      this.applyForce(this.seek(createVector(-100, -100)));
+      this.maxSpeed = 3;
+      if (!this.exitTarget) this.exitTarget = createVector(-200, this.pos.y);
+      const solids = this.solids || [];
+      if (solids.length > 0) this.applyForce(this.avoid(solids));
+      this.applyForce(this.seek(this.exitTarget));
       this.vel.limit(this.maxSpeed);
       super.update();
+      if (solids.length > 0) this.resolveObstacles(solids);
       this.updateFacing();
-      this.worldBounds(this.worldW || width, this.worldH || height);
       return;
     }
 
