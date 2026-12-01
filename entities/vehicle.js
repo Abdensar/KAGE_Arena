@@ -6,6 +6,7 @@ class Vehicle {
     this.maxSpeed = maxSpeed;
     this.maxForce = maxForce;
     this.r = 8;
+    this.footOffset = 0;
     this.desired = createVector(0, 0);
   }
 
@@ -130,12 +131,18 @@ class Vehicle {
   resolveObstacles(obstacles) {
     if (!obstacles) return;
     for (const obstacle of obstacles) {
-      const ow = obstacle.bounds ? obstacle.bounds.w : obstacle.r * 2;
-      const oh = obstacle.bounds ? obstacle.bounds.h : obstacle.r * 2;
-      const dx = this.pos.x - obstacle.pos.x;
-      const dy = this.pos.y - obstacle.pos.y;
-      const overlapX = this.r + ow / 2 - Math.abs(dx);
-      const overlapY = this.r + oh / 2 - Math.abs(dy);
+      const rect = obstacle.getCollisionRect
+        ? obstacle.getCollisionRect()
+        : {
+            x: obstacle.pos.x,
+            y: obstacle.pos.y,
+            w: obstacle.bounds ? obstacle.bounds.w : obstacle.r * 2,
+            h: obstacle.bounds ? obstacle.bounds.h : obstacle.r * 2
+          };
+      const dx = this.pos.x - rect.x;
+      const dy = this.pos.y + this.footOffset - rect.y;
+      const overlapX = this.r + rect.w / 2 - Math.abs(dx);
+      const overlapY = this.r + rect.h / 2 - Math.abs(dy);
       if (overlapX <= 0 || overlapY <= 0) continue;
       if (overlapX < overlapY) {
         const dir = dx < 0 ? -1 : 1;

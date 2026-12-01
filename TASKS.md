@@ -62,7 +62,7 @@ NOTE: Every task that creates entities/*.js or systems/*.js also adds a <script>
 - [x] T36 Edit @systems/spawner.js — finite zone-guard spawns: world/zone-aware points at zone edges/offscreen, clear of solids and bushes; stop using canvas width/height — harness PASS; visual confirmation at T41a
 
 ## P8C — Story, hostages, Sensei & Shogun (gate: world visible, rescue/heal flow, boss, victory)
-- [ ] T41a Edit @sketch.js — camera + World render + wiring: 2400×1400 tiled ground/props depth sort, player world placement/collision, culling, `spawner.setWorld(world)` + pass player — VISUAL GATE (world + zone-edge guards)
+- [x] T41a Edit @sketch.js — camera + World render + wiring: 2400×1400 tiled ground/props depth sort, player world placement/collision, culling, `spawner.setWorld(world)` + pass player — VISUAL GATE (world + zone-edge guards)
 - [ ] T37 Create `entities/hostage.js` (+ <script> in index.html) — Hostage extends Vehicle (villager atlas, idle/walk; E when near → rescued, `arrive()` to safety); code checkpoint, visible at T41b
 - [ ] T38 Create `entities/sensei.js` (+ <script> in index.html) — Sensei extends Vehicle (captain atlas, wander/idle; E to talk → heal +30 HP, dialogue + cooldown); code checkpoint, visible at T41b
 - [ ] T39 Create `entities/shogun.js` (+ <script> in index.html) — Shogun extends Ninja (shogun atlas; boss HP 50, power 20, pursue/slash/avoid); code checkpoint, visible at T41c

@@ -2,6 +2,7 @@ class Player extends Vehicle {
   constructor(x, y, assets = null) {
     super(x, y, 5, 0.3);
     this.r = 14;
+    this.footOffset = 20;
     this.assets = assets;
     const meta = assets ? assets.getMeta("player") : null;
     this.anim = meta ? new AnimationController(meta) : null;

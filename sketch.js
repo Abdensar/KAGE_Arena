@@ -1,5 +1,5 @@
 let player;
-let obstacles = [];
+let world;
 let ninjas = [];
 let spawner;
 let combat;
@@ -10,6 +10,7 @@ let assetLoader;
 let recorder;
 let sparks = [];
 let blood = [];
+let camera;
 let state = "menu";
 
 function preload() {
@@ -19,13 +20,10 @@ function preload() {
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
-  player = new Player(width / 2, height / 2, assetLoader);
-  obstacles = [
-    new Obstacle(width * 0.25, height * 0.3, 55),
-    new Obstacle(width * 0.72, height * 0.55, 70),
-    new Obstacle(width * 0.45, height * 0.78, 45)
-  ];
+  world = new World(assetLoader);
+  player = createPlayer();
   spawner = new Spawner();
+  spawner.setWorld(world);
   combat = new Combat();
   hitStop = new HitStop();
   hud = new Hud();
@@ -33,9 +31,17 @@ function setup() {
   recorder = new Recorder();
 }
 
+function createPlayer() {
+  const entity = new Player(400, 700, assetLoader);
+  entity.worldW = world.w;
+  entity.worldH = world.h;
+  entity.solids = world.getSolids();
+  return entity;
+}
+
 function startGame() {
   state = "play";
-  player = new Player(width / 2, height / 2, assetLoader);
+  player = createPlayer();
   combat = new Combat();
   hitStop = new HitStop();
   hud = new Hud();
@@ -46,7 +52,7 @@ function startGame() {
 
 function startWave(n) {
   hud.wave = n;
-  ninjas = spawner.spawnWave(min(2 + n, 8));
+  ninjas = spawner.spawnWave(min(2 + n, 8), player);
   hud.showMessage("WAVE " + n, 90);
 }
 
@@ -90,9 +96,13 @@ function updatePlay() {
   if (!frozen) {
     player.handleInput();
     player.update();
+    player.worldBounds(world.w, world.h);
 
     for (let ninja of ninjas) {
-      ninja.update(player, ninjas, obstacles);
+      ninja.worldW = world.w;
+      ninja.worldH = world.h;
+      ninja.solids = world.getSolids();
+      ninja.update(player, ninjas, world.getAvoidables());
     }
 
     const hpBefore = hud.hp;
@@ -128,19 +138,39 @@ function updatePlay() {
 }
 
 function drawWorld() {
-  for (let obstacle of obstacles) {
-    obstacle.show();
+  camera = world.getOffset(player);
+
+  world.showGround(camera);
+
+  const layers = [];
+  for (const prop of world.getDrawables()) {
+    if (!world.isVisible(prop.pos.x - prop.w / 2, prop.pos.y - prop.h, prop.w, prop.h, camera)) continue;
+    layers.push({ depth: prop.getDepth(), draw: () => prop.show() });
   }
-  for (let ninja of ninjas) {
-    ninja.show();
+  for (const ninja of ninjas) {
+    if (!world.isVisible(ninja.pos.x - 32, ninja.pos.y - 48, 64, 80, camera)) continue;
+    layers.push({ depth: ninja.pos.y + 20, draw: () => ninja.show() });
   }
-  for (let spark of sparks) {
-    spark.show();
+  for (const spark of sparks) {
+    if (!world.isVisible(spark.pos.x - 12, spark.pos.y - 12, 24, 24, camera)) continue;
+    layers.push({ depth: spark.pos.y, draw: () => spark.show() });
   }
-  for (let drop of blood) {
-    drop.show();
+  for (const drop of blood) {
+    if (!world.isVisible(drop.pos.x - 12, drop.pos.y - 12, 24, 24, camera)) continue;
+    layers.push({ depth: drop.pos.y, draw: () => drop.show() });
   }
-  player.show();
+  
+  if (state !== "menu") {
+    layers.push({ depth: player.pos.y + 20, draw: () => player.show() });
+  }
+  
+  layers.sort((a, b) => a.depth - b.depth);
+
+  push();
+  translate(-camera.x, -camera.y);
+  for (const layer of layers) {
+    layer.draw();
+  }
 
   if (state === "play" && combat.isParrying()) {
     push();
@@ -150,6 +180,9 @@ function drawWorld() {
     circle(player.pos.x, player.pos.y, (player.r + 26) * 2);
     pop();
   }
+  pop();
+
+  world.showFx(camera);
 }
 
 function drawMenu() {
@@ -190,6 +223,7 @@ function drawGameOver() {
 function draw() {
   background(11, 13, 16);
   sliders.apply(player, ninjas);
+  world.update();
 
   if (state === "play") {
     updatePlay();

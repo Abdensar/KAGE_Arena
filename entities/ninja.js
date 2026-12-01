@@ -2,6 +2,7 @@ class Ninja extends Vehicle {
   constructor(x, y, assets = null) {
     super(x, y, 4.2, 0.25);
     this.r = 12;
+    this.footOffset = 18;
     this.state = "patrol";
     this.attackRange = 40;
     this.visionRange = 240;

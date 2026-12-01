@@ -25,39 +25,39 @@ class World {
   }
 
   buildProps() {
-    this.addProp("house_red", 170, 260, { scale: 3 });
-    this.addProp("house_blue", 640, 240, { scale: 3 });
-    this.addProp("cabin", 380, 180, { scale: 3 });
-    this.addProp("fence_logs", 210, 430, { scale: 2 });
-    this.addProp("fence_logs", 260, 430, { scale: 2 });
-    this.addProp("crate", 500, 400, { scale: 3 });
-    this.addProp("pot", 545, 410, { scale: 3 });
-    this.addProp("tree_small", 110, 640, { scale: 2.5 });
-    this.addProp("tree", 710, 690, { scale: 2.5 });
+    this.addProp("house_red", 170, 260, { scale: 3, solid: true });
+    this.addProp("house_blue", 640, 240, { scale: 3, solid: true });
+    this.addProp("cabin", 380, 180, { scale: 3, solid: true });
+    this.addProp("fence_logs", 210, 430, { scale: 2, solid: true });
+    this.addProp("fence_logs", 260, 430, { scale: 2, solid: true });
+    this.addProp("crate", 500, 400, { scale: 3, solid: true });
+    this.addProp("pot", 545, 410, { scale: 3, solid: true });
+    this.addProp("tree_small", 110, 640, { scale: 2.5, solid: true });
+    this.addProp("tree", 710, 690, { scale: 2.5, solid: true });
     this.addProp("bush_grass", 320, 560, { scale: 3 });
     this.addProp("bush_moss", 660, 600, { scale: 3 });
 
-    this.addProp("tree_cluster", 930, 270, { scale: 2.5 });
-    this.addProp("tree", 1120, 190, { scale: 2.5 });
-    this.addProp("tree_small", 1450, 300, { scale: 2.5 });
-    this.addProp("tree", 1520, 640, { scale: 2.5 });
-    this.addProp("watchtower", 1570, 200, { scale: 2.5 });
-    this.addProp("pillar", 1040, 470, { scale: 2 });
-    this.addProp("statue", 1300, 500, { scale: 2 });
-    this.addProp("fence_logs", 900, 720, { scale: 2 });
-    this.addProp("crate", 1240, 760, { scale: 3 });
+    this.addProp("tree_cluster", 930, 270, { scale: 2.5, solid: true });
+    this.addProp("tree", 1120, 190, { scale: 2.5, solid: true });
+    this.addProp("tree_small", 1450, 300, { scale: 2.5, solid: true });
+    this.addProp("tree", 1520, 640, { scale: 2.5, solid: true });
+    this.addProp("watchtower", 1570, 200, { scale: 2.5, solid: true });
+    this.addProp("pillar", 1040, 470, { scale: 2, solid: true });
+    this.addProp("statue", 1300, 500, { scale: 2, solid: true });
+    this.addProp("fence_logs", 900, 720, { scale: 2, solid: true });
+    this.addProp("crate", 1240, 760, { scale: 3, solid: true });
     this.addProp("bush_grass", 980, 640, { scale: 3 });
     this.addProp("bush_grass", 1120, 660, { scale: 3 });
     this.addProp("bush_moss", 1430, 740, { scale: 3 });
 
-    this.addProp("dojo_blue", 1800, 260, { scale: 3 });
-    this.addProp("pillar", 1930, 450, { scale: 2 });
-    this.addProp("pillar", 2160, 450, { scale: 2 });
-    this.addProp("statue", 2040, 320, { scale: 2 });
-    this.addProp("house_red", 2260, 640, { scale: 3 });
-    this.addProp("cabin", 1660, 660, { scale: 3 });
-    this.addProp("tree", 2320, 340, { scale: 2.5 });
-    this.addProp("tree_small", 1620, 440, { scale: 2.5 });
+    this.addProp("dojo_blue", 1800, 260, { scale: 3, solid: true });
+    this.addProp("pillar", 1930, 450, { scale: 2, solid: true });
+    this.addProp("pillar", 2160, 450, { scale: 2, solid: true });
+    this.addProp("statue", 2040, 320, { scale: 2, solid: true });
+    this.addProp("house_red", 2260, 640, { scale: 3, solid: true });
+    this.addProp("cabin", 1660, 660, { scale: 3, solid: true });
+    this.addProp("tree", 2320, 340, { scale: 2.5, solid: true });
+    this.addProp("tree_small", 1620, 440, { scale: 2.5, solid: true });
     this.addProp("bush_moss", 1870, 740, { scale: 3 });
     this.addProp("bush_grass", 2220, 780, { scale: 3 });
   }

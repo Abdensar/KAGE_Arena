@@ -17,16 +17,19 @@ class Spawner {
   isClear(point, player, solids, bushes, placed) {
     if (player && player.pos && p5.Vector.dist(point, player.pos) < 220) return false;
     const pad = 22;
+    const footY = point.y + 18;
     for (const solid of solids) {
+      const rect = solid.getCollisionRect ? solid.getCollisionRect() : solid;
       if (
-        Math.abs(point.x - solid.pos.x) < solid.bounds.w / 2 + pad &&
-        Math.abs(point.y - solid.pos.y) < solid.bounds.h / 2 + pad
+        Math.abs(point.x - rect.x) < rect.w / 2 + pad &&
+        Math.abs(footY - rect.y) < rect.h / 2 + pad
       ) return false;
     }
     for (const bush of bushes) {
+      const rect = bush.getCollisionRect ? bush.getCollisionRect() : bush;
       if (
-        Math.abs(point.x - bush.pos.x) < bush.bounds.w / 2 + pad &&
-        Math.abs(point.y - bush.pos.y) < bush.bounds.h / 2 + pad
+        Math.abs(point.x - rect.x) < rect.w / 2 + pad &&
+        Math.abs(footY - rect.y) < rect.h / 2 + pad
       ) return false;
     }
     for (const ninja of placed) {
