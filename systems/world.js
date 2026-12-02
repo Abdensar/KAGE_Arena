@@ -286,7 +286,7 @@ class World {
   showGround(offset) {
     const viewW = typeof width !== "undefined" ? width : 800;
     const viewH = typeof height !== "undefined" ? height : 600;
-    const tile = 512;
+    const tile = 64;
     const startX = Math.max(0, Math.floor(offset.x / tile) * tile);
     const startY = Math.max(0, Math.floor(offset.y / tile) * tile);
     const endX = Math.min(this.w, offset.x + viewW + tile);
@@ -318,7 +318,6 @@ class World {
     for (let i = 1; i < this.zones.length; i++) {
       line(this.zones[i].x, 0, this.zones[i].x, this.h);
     }
-    this.showTransitionMarkers(offset);
     pop();
   }
 
