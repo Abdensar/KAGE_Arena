@@ -1,7 +1,6 @@
 Thumbs.db
 .DS_Store
 *.webm
-Recordes/
 
 # Internal development notes — kept locally, not part of the deliverable
 AGENTS.md
