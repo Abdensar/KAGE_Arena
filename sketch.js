@@ -208,7 +208,14 @@ function keyPressed() {
     for (let s of senseis) {
       if (dist(s.pos.x, s.pos.y, player.pos.x, player.pos.y) < 80 && s.dialogueCooldown <= 0 && s.talkTimer <= 0) {
         s.talkTimer = 60;
-        hud.setDialogue("Sensei: Seek balance within.");
+        const zone = world.zoneAt(player.pos);
+        const zoneName = zone ? zone.name : "unknown";
+        const dialogues = {
+          "Village Courtyard": "Sensei: Seek balance within. The village watches over the path ahead.",
+          "Bamboo Outskirts": "Sensei: The bamboo bends but does not break. Your training continues.",
+          "Crimson Shrine": "Sensei: The Shogun awaits. Your final test begins here."
+        };
+        hud.setDialogue(dialogues[zoneName] || "Sensei: Seek balance within.");
         hud.setEPrompt("");
         break;
       }
@@ -332,13 +339,16 @@ function triggerZoneComplete() {
   state = "transition";
   transitionTimer = 0;
 
-  if (spawner.currentZoneIndex === 0) {
+  const currentZoneIndex = spawner.currentZoneIndex - 1; // Zone was just advanced
+  const zone = world.zones[currentZoneIndex] || world.zones[0];
+
+  if (currentZoneIndex === 0) {
     combat.playerHp = min(100, combat.playerHp + 30);
-    hud.setDialogue("Sensei: Your path continues to Bamboo Outskirts.", 240);
-    transitionText = "ZONE 1 CLEARED — Sensei heals you (+30 HP)";
-  } else if (spawner.currentZoneIndex === 1) {
-    hud.setDialogue("Sensei: The Shogun awaits at Crimson Shrine.", 240);
-    transitionText = "ZONE 2 CLEARED — Sensei: The Shogun awaits";
+    hud.setDialogue("Sensei: Your path continues to Bamboo Outskirts. Rescue hostages and find the Sensei.", 240);
+    transitionText = "ZONE 1 CLEARED — Sensei heals you (+30 HP)\nStory: The village is safe, but the path north leads to bamboo.";
+  } else if (currentZoneIndex === 1) {
+    hud.setDialogue("Sensei: The Shogun awaits at Crimson Shrine. Your training is nearly complete.", 240);
+    transitionText = "ZONE 2 CLEARED — Sensei: The Shogun awaits\nStory: The bamboo forest gives way to the shrine. The final battle begins.";
   }
 
   spawner.advanceZone();
@@ -546,6 +556,29 @@ function drawVictory() {
   fill(190, 200, 215);
   textSize(16);
   text("Press ENTER to return to Kaneki's Path", width / 2, height * 0.7);
+
+  // Story epilogue
+  textSize(14);
+  textAlign(LEFT, TOP);
+  fill(200, 210, 225);
+  let y = height * 0.72;
+  const epilogue = [
+    "\"The Shogun has fallen,\" the elders proclaim.",
+    "Yet the path ahead remains uncertain.",
+    "Your journey has spanned three zones.",
+    "Zone 1: Village Courtyard - where you learned",
+    "  the ways of the samurai and rescued the innocent.",
+    "Zone 2: Bamboo Outskirts - where you honed",
+    "  your skills and earned the Sensei's trust.",
+    "Zone 3: Crimson Shrine - where the Shogun fell.",
+    "",
+    "But new threats may stir in the shadows.",
+    "Your training is never truly complete."
+  ];
+  for (const line of epilogue) {
+    text(line, width * 0.35, y);
+    y += 18;
+  }
   pop();
 }
 
