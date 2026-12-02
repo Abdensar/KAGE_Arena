@@ -82,22 +82,40 @@ class Spawner {
     return best || this.ringPoint(player);
   }
 
-  findPointInZone(zone, solids, bushes, placed) {
-    if (!zone || !zone.spawnPoints || zone.spawnPoints.length === 0) return this.ringPoint({ pos: createVector(zone.x + zone.w / 2, this.world.h / 2) });
+  findPointInZone(zone, player, solids, bushes, placed) {
+    if (!zone) return this.ringPoint(player);
+    const worldH = this.world ? this.world.h : 1400;
+    const pad = 40;
+    const minX = zone.x + pad;
+    const maxX = zone.x + zone.w - pad;
+    const minY = pad;
+    const maxY = worldH - pad;
+
     let best = null;
     let bestDist = -1;
-    for (let attempt = 0; attempt < 48; attempt++) {
-      const spawnIdx = attempt % zone.spawnPoints.length;
-      const sp = zone.spawnPoints[spawnIdx];
-      const point = createVector(sp.x + random(-80, 80), sp.y + random(-80, 80));
-      if (this.isClear(point, null, solids, bushes, placed)) return point;
-      const dist = point.x; // prefer further right
+    for (let attempt = 0; attempt < 90; attempt++) {
+      let px, py;
+      if (zone.spawnPoints && zone.spawnPoints.length > 0 && attempt < 45) {
+        const sp = zone.spawnPoints[attempt % zone.spawnPoints.length];
+        px = sp.x + random(-110, 110);
+        py = sp.y + random(-110, 110);
+      } else {
+        px = random(minX, maxX);
+        py = random(minY, maxY);
+      }
+      px = constrain(px, minX, maxX);
+      py = constrain(py, minY, maxY);
+
+      const point = createVector(px, py);
+      if (this.isClear(point, player, solids, bushes, placed)) return point;
+
+      const dist = player && player.pos ? p5.Vector.dist(point, player.pos) : 0;
       if (dist > bestDist) {
         bestDist = dist;
         best = point;
       }
     }
-    return best || createVector(zone.spawnPoints[0].x, zone.spawnPoints[0].y);
+    return best || createVector((minX + maxX) / 2, (minY + maxY) / 2);
   }
 
   spawnWave(count, player = null) {
@@ -112,7 +130,7 @@ class Spawner {
     }
 
     for (let i = 0; i < count; i++) {
-      const point = zone ? this.findPointInZone(zone, solids, bushes, ninjas) : this.findPoint(player, zone, solids, bushes, ninjas);
+      const point = zone ? this.findPointInZone(zone, player, solids, bushes, ninjas) : this.findPoint(player, zone, solids, bushes, ninjas);
       const ninja = new Ninja(point.x, point.y);
       ninja.zoneIndex = this.currentZoneIndex;
       if (this.world) {
