@@ -71,7 +71,7 @@ NOTE: Every task that creates entities/*.js or systems/*.js also adds a <script>
 - [x] T41c Edit @systems/world.js — define zone-specific layouts: Village Courtyard (green tint, 3 hostages, 2 senseis, 3 waves, 8 guards), Bamboo Outskirts (grey tint, 4 hostages, 1 sensei, 4 waves, 10 guards), Crimson Shrine (red tint, 0 hostages, 0 sensei, Shogun boss only, 1 wave); add zone bounds + transition markers
 - [x] T41c2 Edit @systems/spawner.js — zoneWaveConfig: Zone 1 = 3 waves × 3 ninjas (9 total guards), Zone 2 = 4 waves × 3 ninjas (12 total guards), Zone 3 = 1 Shogun; spawn at zone edges; track guardsKilled per zone
 - [x] T41c3 Edit @sketch.js — Kaneki story Menu (courtyard.jpg dimmed, V debug toggle, no player sprite), Enter → Zone 1 start; zone progression: clear Zone 1 (all guards dead + all hostages rescued) → Sensei heals +30 HP + dialogue → unlock Zone 2; clear Zone 2 (all guards dead + all hostages rescued) → unlock Zone 3; Zone 3 = Shogun boss; victory screen on boss death; Enter restarts — VISUAL GATE
-- [ ] T41d Edit @systems/combat.js — balance: parry recoil ~4 + shorter hurt, riposte heavy 2 dmg (boss 20) not lethal, power-scaled damage — VISUAL GATE
+- [x] T41d Edit @systems/combat.js — balance: parry recoil ~4 + shorter hurt, riposte heavy 2 dmg (boss 20) not lethal, power-scaled damage — VISUAL GATE
 - [ ] T41e Edit @entities/ninja.js — damp hurt-state velocity so parry/hit knockback settles (~20–30px) instead of sliding — VISUAL GATE
 
 ## P9 — Docs & deploy (gate: README + live URL)

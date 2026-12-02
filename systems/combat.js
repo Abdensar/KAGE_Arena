@@ -1,7 +1,7 @@
 class Combat {
   constructor() {
     this.attackRange = 80;
-    this.parryWindow = 12;
+this.parryWindow = 10;
     this.parryRange = 55;
     this.parryTimer = 0;
     this.riposteTimer = 0;
@@ -9,8 +9,8 @@ class Combat {
     this.riposteRange = 140;
     this.playerDamage = 1;
     this.bossDamage = 10;
-    this.enemyDamage = 10;
-    this.bossEnemyDamage = 20;
+    this.enemyDamage = 12;
+    this.bossEnemyDamage = 15;
     this.stealthBonus = 200;
     this.score = 0;
     this.stealthKills = 0;
@@ -82,7 +82,7 @@ class Combat {
     this.lastHitStealth = false;
 
     if (this.isBoss(target)) {
-      target.hp = Math.max(0, target.hp - this.bossDamage);
+      target.hp = Math.max(0, target.hp - 20);
       target.flashTimer = 12;
       this.spawnBurst(target.pos.x, target.pos.y, sparks, blood);
       if (target.hp <= 0) {
@@ -109,19 +109,24 @@ class Combat {
     if (player.solids && player.solids.length > 0) player.resolveObstacles(player.solids);
     if (typeof player.startSlash === "function") player.startSlash();
 
-    target.hp = 0;
-    target.alive = false;
-    target.dead = true;
-    target.state = "dead";
-    target.deathTimer = 0;
-    target.hurtTimer = 0;
-    target.slashTimer = 0;
-    target.vel.mult(0.3);
-
-    this.spawnBurst(target.pos.x, target.pos.y, sparks, blood);
-    this.score += this.stealthBonus;
-    this.stealthKills++;
-    this.lastHitStealth = true;
+    const damage = 2;
+    target.hp = Math.max(0, target.hp - damage);
+    if (target.hp <= 0) {
+      target.alive = false;
+      target.dead = true;
+      target.state = "dead";
+      target.deathTimer = 0;
+      target.hurtTimer = 0;
+      target.slashTimer = 0;
+      target.vel.mult(0.3);
+      this.score += this.stealthBonus;
+      this.stealthKills++;
+      this.lastHitStealth = true;
+    } else {
+      target.takeHit(player, 0);
+      target.hurtTimer = 30;
+      target.flashTimer = 12;
+    }
     hitStop.trigger(10);
     return 1;
   }
@@ -136,10 +141,15 @@ class Combat {
       push.setMag(12);
       ninja.vel.add(push);
     }
+    const playerRecoil = p5.Vector.sub(player.pos, ninja.pos);
+    if (playerRecoil.magSq() > 0) {
+      playerRecoil.setMag(this.parryRecoil);
+      player.vel.add(playerRecoil);
+    }
     const boss = this.isBoss(ninja);
     ninja.slashTimer = 0;
     ninja.attackCooldown = 120;
-    ninja.hurtTimer = boss ? 30 : 70;
+    ninja.hurtTimer = boss ? 20 : 35;
     ninja.flashTimer = 12;
     for (let i = 0; i < 8; i++) {
       sparks.push(new Spark(ninja.pos.x, ninja.pos.y));
