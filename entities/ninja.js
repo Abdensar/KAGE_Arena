@@ -78,6 +78,7 @@ class Ninja extends Vehicle {
 
     if (this.hurtTimer > 0) {
       super.update();
+      this.vel.mult(0.75);
       this.vel.limit(this.maxSpeed * 2);
       this.updateFacing();
       this.worldBounds(this.worldW || width, this.worldH || height);
