@@ -476,20 +476,12 @@ function drawWorld() {
 }
 
 function drawDebug() {
+  const avoidables = world.getAvoidables();
   push();
-  noFill();
-  stroke(255, 0, 255, 180);
-  strokeWeight(2);
-  for (let i = 0; i < world.zones.length; i++) {
-    const z = world.zones[i];
-    rect(z.x, 0, z.w, world.h);
-    fill(255, 0, 255, 180);
-    noStroke();
-    textAlign(LEFT, TOP);
-    textSize(14);
-    text(z.name, z.x + 10, 10);
-    noFill();
-    stroke(255, 0, 255, 180);
+  player.showDebug(avoidables);
+  for (const ninja of ninjas) {
+    if (!ninja.alive) continue;
+    ninja.showDebug(avoidables);
   }
   if (world.isHiding(player)) {
     noFill();
