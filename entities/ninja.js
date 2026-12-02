@@ -119,13 +119,7 @@ class Ninja extends Vehicle {
   }
 
   clampToZone() {
-    const zone = world.zones[this.zoneIndex];
-    if (!zone) return;
-    const minX = zone.x;
-    const maxX = zone.x + zone.w;
-    if (this.pos.x < minX) this.pos.x = minX;
-    if (this.pos.x > maxX) this.pos.x = maxX;
-    this.vel.x = 0;
+    this.worldBounds(this.worldW || width, this.worldH || height);
   }
 
   updateTimers() {
