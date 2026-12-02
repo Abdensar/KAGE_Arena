@@ -48,21 +48,27 @@ class Spawner {
   }
 
   edgePoint(zone, base, attempt) {
-    const zx = zone ? zone.x : 0;
-    const zw = zone ? zone.w : this.world.w;
+    const w = this.world ? this.world.w : (zone ? zone.w : 1600);
+    const h = this.world ? this.world.h : (zone ? zone.h : 900);
     const side = (base + attempt) % 4;
     const m = this.margin;
-    if (side === 0) return createVector(zx + random(m, Math.max(m + 1, zw - m)), m);
-    if (side === 1) return createVector(zx + zw - m, random(m, this.world.h - m));
-    if (side === 2) return createVector(zx + random(m, Math.max(m + 1, zw - m)), this.world.h - m);
-    return createVector(zx + m, random(m, this.world.h - m));
+    if (side === 0) return createVector(random(m, Math.max(m + 1, w - m)), m);
+    if (side === 1) return createVector(w - m, random(m, h - m));
+    if (side === 2) return createVector(random(m, Math.max(m + 1, w - m)), h - m);
+    return createVector(m, random(m, h - m));
   }
 
   ringPoint(player) {
     const origin = player && player.pos ? player.pos : createVector(0, 0);
     const angle = random(TWO_PI);
     const radius = random(420, 620);
-    return createVector(origin.x + cos(angle) * radius, origin.y + sin(angle) * radius);
+    let x = origin.x + cos(angle) * radius;
+    let y = origin.y + sin(angle) * radius;
+    if (this.world) {
+      x = constrain(x, this.margin, this.world.w - this.margin);
+      y = constrain(y, this.margin, this.world.h - this.margin);
+    }
+    return createVector(x, y);
   }
 
   findPoint(player, zone, solids, bushes, placed) {
@@ -84,10 +90,11 @@ class Spawner {
 
   findPointInZone(zone, player, solids, bushes, placed) {
     if (!zone) return this.ringPoint(player);
-    const worldH = this.world ? this.world.h : 1400;
+    const worldW = this.world ? this.world.w : 1600;
+    const worldH = this.world ? this.world.h : 900;
     const pad = 40;
-    const minX = zone.x + pad;
-    const maxX = zone.x + zone.w - pad;
+    const minX = pad;
+    const maxX = worldW - pad;
     const minY = pad;
     const maxY = worldH - pad;
 
@@ -122,12 +129,7 @@ class Spawner {
     const ninjas = [];
     const solids = this.world ? this.world.getSolids() : [];
     const bushes = this.world ? this.world.bushes : [];
-    let zone = null;
-    if (this.world) {
-      const cx = player && player.pos ? player.pos.x : this.world.w / 2;
-      zone = this.world.zoneAt(cx);
-      this.currentZoneIndex = this.world.zones.indexOf(zone);
-    }
+    const zone = this.world ? this.world.zones[this.currentZoneIndex] : null;
 
     for (let i = 0; i < count; i++) {
       const point = zone ? this.findPointInZone(zone, player, solids, bushes, ninjas) : this.findPoint(player, zone, solids, bushes, ninjas);
@@ -149,7 +151,7 @@ class Spawner {
     if (!config) return [];
     if (this.waveIndex >= config.waves) return [];
     if (config.isBoss) {
-      const zone = this.world ? this.world.zones[this.currentZoneIndex] : null;
+      const zone = this.world ? this.world.zone : null;
       const bossPos = zone && zone.bossSpawn ? createVector(zone.bossSpawn.x, zone.bossSpawn.y) : createVector(this.world.w - 200, this.world.h / 2);
       const boss = new Shogun(bossPos.x, bossPos.y);
       if (this.world) {
