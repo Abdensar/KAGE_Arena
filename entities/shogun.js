@@ -20,7 +20,7 @@ class Shogun extends Ninja {
     this.solids = [];
   }
 
-  update(player, shoguns) {
+  update(player, ninjas, avoidables) {
     if (!player) return;
     if (this.dead) return;
 
@@ -51,7 +51,7 @@ class Shogun extends Ninja {
     }
 
     if (ninjas) this.applyForce(this.separate(ninjas.filter(n => n !== this)));
-    if (obstacles && obstacles.length > 0) this.applyForce(this.avoid(obstacles));
+    if (avoidables && avoidables.length > 0) this.applyForce(this.avoid(avoidables));
 
     super.update();
     this.vel.limit(this.slashTimer > 10 ? this.maxSpeed * 1.4 : this.maxSpeed);
