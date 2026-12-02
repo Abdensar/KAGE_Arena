@@ -1,16 +1,17 @@
 class Combat {
   constructor() {
     this.attackRange = 80;
-this.parryWindow = 10;
+    this.parryWindow = 12;
     this.parryRange = 55;
     this.parryTimer = 0;
+    this.parryRecoil = 4;
     this.riposteTimer = 0;
     this.riposteTarget = null;
     this.riposteRange = 140;
     this.playerDamage = 1;
     this.bossDamage = 10;
-    this.enemyDamage = 12;
-    this.bossEnemyDamage = 15;
+    this.enemyDamage = 10;
+    this.bossEnemyDamage = 20;
     this.stealthBonus = 200;
     this.score = 0;
     this.stealthKills = 0;
@@ -109,7 +110,7 @@ this.parryWindow = 10;
     if (player.solids && player.solids.length > 0) player.resolveObstacles(player.solids);
     if (typeof player.startSlash === "function") player.startSlash();
 
-    const damage = 2;
+    const damage = target.maxHp || 3;
     target.hp = Math.max(0, target.hp - damage);
     if (target.hp <= 0) {
       target.alive = false;
@@ -122,10 +123,6 @@ this.parryWindow = 10;
       this.score += this.stealthBonus;
       this.stealthKills++;
       this.lastHitStealth = true;
-    } else {
-      target.takeHit(player, 0);
-      target.hurtTimer = 30;
-      target.flashTimer = 12;
     }
     hitStop.trigger(10);
     return 1;

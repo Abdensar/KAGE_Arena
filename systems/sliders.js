@@ -12,6 +12,16 @@ class Sliders {
     this.force = this.makeRow("player maxForce", 0.05, 1, 0.3, 0.01);
     this.pursuit = this.makeRow("ninja pursuit", 0, 2, 1, 0.05);
     this.separation = this.makeRow("ninja separation", 0, 2, 1, 0.05);
+
+    this.visible = true;
+    this.setVisible(false);
+  }
+
+  setVisible(on) {
+    if (!this.panel) return;
+    if (on) this.panel.show();
+    else this.panel.hide();
+    this.visible = on;
   }
 
   makeRow(label, min, max, value, step) {

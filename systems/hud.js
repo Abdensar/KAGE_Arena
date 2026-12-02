@@ -99,7 +99,11 @@ class Hud {
     if (this.zone) {
       textAlign(CENTER, TOP);
       textSize(14);
-      fill(150, 170, 200);
+      const zw = textWidth(this.zone);
+      fill(0, 0, 0, 130);
+      noStroke();
+      rect(width / 2 - zw / 2 - 12, 18, zw + 24, 22, 6);
+      fill(220, 230, 245);
       text(this.zone, width / 2, 24);
     }
 

@@ -15,7 +15,6 @@ let blood = [];
 let camera;
 let state = "menu";
 let debugMode = false;
-let paused = false;
 let transitionTimer = 0;
 let transitionText = "";
 let victoryTimer = 0;
@@ -148,40 +147,50 @@ function keyPressed() {
   }
 
   if (key === 'p' || key === 'P') {
-    paused = !paused;
-    if (!paused) hud.showMessage("Game Paused", 120);
-    else hud.showMessage("Resuming...", 120);
+    if (state === "play") {
+      state = "paused";
+      hud.showMessage("Paused", 120);
+    } else if (state === "paused") {
+      state = "play";
+      hud.showMessage("Resuming...", 120);
+    }
+    return;
+  }
+
+  if (state === "paused") {
+    if (key === 'r' || key === 'R') {
+      state = "play";
+      hud.showMessage("Resuming...", 120);
+      return;
+    }
+    if (key === 'm' || key === 'M') {
+      const zoneIdx = spawner.currentZoneIndex;
+      state = "play";
+      initGame();
+      startZone(zoneIdx);
+      return;
+    }
+    if (keyCode === ESCAPE || key === 'q' || key === 'Q') {
+      state = "menu";
+      initGame();
+      return;
+    }
+    return;
+  }
+
+  if (keyCode === ESCAPE && state === "play") {
+    state = "paused";
+    hud.showMessage("Paused", 120);
     return;
   }
 
   if (key === 'r' || key === 'R') {
-    if (state === "paused") {
-      paused = false;
-      hud.showMessage("Resuming...", 120);
-      return;
-    }
     if (recorder.recording) {
       recorder.stop();
     } else {
       recorder.start();
     }
     return;
-  }
-
-  if (key === 'm' || key === 'M') {
-    if (state === "paused") {
-      state = "menu";
-      initGame();
-      return;
-    }
-  }
-
-  if (keyCode === ESCAPE) {
-    if (state === "paused") {
-      state = "menu";
-      initGame();
-      return;
-    }
   }
 
   if (state !== "play") return;
@@ -224,8 +233,6 @@ function keyPressed() {
 }
 
 function updatePlay() {
-  if (paused) return;
-
   const frozen = hitStop.getDeltaTime() === 0;
 
   if (!frozen) {
@@ -378,28 +385,30 @@ function drawWorld() {
     if (!world.isVisible(prop.pos.x - prop.w / 2, prop.pos.y - prop.h, prop.w, prop.h, camera)) continue;
     layers.push({ depth: prop.getDepth(), draw: () => prop.show() });
   }
-  for (const ninja of ninjas) {
-    if (!world.isVisible(ninja.pos.x - 32, ninja.pos.y - 48, 64, 80, camera)) continue;
-    layers.push({ depth: ninja.pos.y + 20, draw: () => ninja.show() });
-  }
-  for (const h of hostages) {
-    if (!world.isVisible(h.pos.x - h.r, h.pos.y - h.r, h.r * 2, h.r * 2, camera)) continue;
-    layers.push({ depth: h.pos.y, draw: () => h.show() });
-  }
-  for (const s of senseis) {
-    if (!world.isVisible(s.pos.x - s.r, s.pos.y - s.r, s.r * 2, s.r * 2, camera)) continue;
-    layers.push({ depth: s.pos.y + 20, draw: () => s.show() });
-  }
-  for (const spark of sparks) {
-    if (!world.isVisible(spark.pos.x - 12, spark.pos.y - 12, 24, 24, camera)) continue;
-    layers.push({ depth: spark.pos.y, draw: () => spark.show() });
-  }
-  for (const drop of blood) {
-    if (!world.isVisible(drop.pos.x - 12, drop.pos.y - 12, 24, 24, camera)) continue;
-    layers.push({ depth: drop.pos.y, draw: () => drop.show() });
-  }
 
-  if (state !== "story" && state !== "menu") {
+  const showActors = state !== "menu" && state !== "story";
+  if (showActors) {
+    for (const ninja of ninjas) {
+      if (!world.isVisible(ninja.pos.x - 32, ninja.pos.y - 48, 64, 80, camera)) continue;
+      layers.push({ depth: ninja.pos.y + 20, draw: () => ninja.show() });
+    }
+    for (const h of hostages) {
+      if (!world.isVisible(h.pos.x - h.r, h.pos.y - h.r, h.r * 2, h.r * 2, camera)) continue;
+      layers.push({ depth: h.pos.y, draw: () => h.show() });
+    }
+    for (const s of senseis) {
+      if (!world.isVisible(s.pos.x - s.r, s.pos.y - s.r, s.r * 2, s.r * 2, camera)) continue;
+      layers.push({ depth: s.pos.y + 20, draw: () => s.show() });
+    }
+    for (const spark of sparks) {
+      if (!world.isVisible(spark.pos.x - 12, spark.pos.y - 12, 24, 24, camera)) continue;
+      layers.push({ depth: spark.pos.y, draw: () => spark.show() });
+    }
+    for (const drop of blood) {
+      if (!world.isVisible(drop.pos.x - 12, drop.pos.y - 12, 24, 24, camera)) continue;
+      layers.push({ depth: drop.pos.y, draw: () => drop.show() });
+    }
+
     layers.push({ depth: player.pos.y + 20, draw: () => player.show() });
   }
 
@@ -489,16 +498,16 @@ function drawStory() {
     "Rescue hostages. Defeat all guards. Seek the Sensei.",
     "Only then the path forward opens."
   ];
-  let y = height * 0.34;
+  let y = height * 0.30;
   for (const line of storyLines) {
     text(line, width / 2, y);
-    y += 28;
+    y += 26;
   }
 
   fill(150, 160, 175);
   textSize(14);
-  text("WASD move   ·   K attack   ·   J parry   ·   E interact   ·   R record", width / 2, height * 0.82);
-  text("V: Debug toggle   ·   ENTER: Begin journey", width / 2, height * 0.87);
+  text("WASD move   ·   K attack   ·   J parry   ·   E interact   ·   R record", width / 2, height * 0.85);
+  text("V: Debug toggle   ·   P: Pause   ·   ENTER: Begin journey", width / 2, height * 0.90);
 
   if (debugMode) {
     fill(255, 255, 100);
@@ -616,9 +625,9 @@ function drawPause() {
 
   fill(200, 210, 225);
   textSize(18);
-  text("Resume: R", width / 2, height * 0.5);
-  text("Restart: M", width / 2, height * 0.6);
-  text("Menu: ESC", width / 2, height * 0.7);
+  text("Resume: R / P", width / 2, height * 0.5);
+  text("Restart zone: M", width / 2, height * 0.6);
+  text("Main menu: ESC", width / 2, height * 0.7);
 
   pop();
 }
@@ -626,12 +635,11 @@ function drawPause() {
 function draw() {
   background(11, 13, 16);
   sliders.apply(player, ninjas);
+  sliders.setVisible(debugMode);
   world.update();
 
   if (state === "play") {
     updatePlay();
-  } else if (state === "paused") {
-    drawPause();
   } else if (state === "transition") {
     updateTransition();
   } else if (state === "victory") {
@@ -642,6 +650,8 @@ function draw() {
 
   if (state === "menu") {
     drawStory();
+  } else if (state === "paused") {
+    drawPause();
   } else if (state === "transition") {
     drawTransition();
   } else if (state === "victory") {
