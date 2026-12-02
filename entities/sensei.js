@@ -78,7 +78,7 @@ class Sensei extends Vehicle {
 
   healPlayer(player) {
     player.hp = min(player.maxHp, player.hp + 30);
-    hud.showMessage("Sensei healed +30 HP", 120);
+    hud.showMessage(I18N.t("msg.senseiHealed"), 120);
   }
 
   show() {

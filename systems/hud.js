@@ -18,6 +18,10 @@ class Hud {
     this.recording = false;
   }
 
+  i18n(key, vars) {
+    return I18N.t(key, vars);
+  }
+
   update() {
     if (this.messageTimer > 0) this.messageTimer--;
     if (this.dialogueTimer > 0) {
@@ -68,14 +72,14 @@ class Hud {
     textAlign(LEFT, CENTER);
     textSize(12);
     fill(200, 210, 225);
-    text("HP", 24, 26);
+    text(this.i18n("hud.hp"), 24, 26);
     fill(40, 20, 24);
     rect(24, 36, 220, 12, 3);
     fill(220, 60, 80);
     rect(24, 36, 220 * constrain(this.hp / this.maxHp, 0, 1), 12, 3);
 
     fill(200, 210, 225);
-    text("POSTURE", 24, 62);
+    text(this.i18n("hud.posture"), 24, 62);
     fill(40, 35, 20);
     rect(24, 72, 220, 8, 3);
     fill(235, 190, 70);
@@ -84,10 +88,10 @@ class Hud {
     textAlign(RIGHT, TOP);
     textSize(16);
     fill(235, 240, 250);
-    text("WAVE " + this.wave, width - 24, 24);
+    text(this.i18n("hud.wave", { n: this.wave }), width - 24, 24);
     textSize(12);
     fill(180, 190, 205);
-    text("SCORE " + this.score, width - 24, 50);
+    text(this.i18n("hud.score", { n: this.score }), width - 24, 50);
 
     if (this.messageTimer > 0) {
       textAlign(CENTER, CENTER);
@@ -114,7 +118,7 @@ class Hud {
       rect(width / 2, height - 40, 120, 24, 4);
       fill(255);
       textAlign(CENTER, CENTER);
-      text("HIDDEN", width / 2, height - 40);
+      text(this.i18n("hud.hidden"), width / 2, height - 40);
     }
 
     if (this.ePrompt) {
@@ -150,7 +154,7 @@ class Hud {
       fill(255);
       textSize(12);
       textAlign(LEFT, CENTER);
-      text("Boss HP", barX, barY - 4);
+      text(this.i18n("hud.bossHp"), barX, barY - 4);
       text(`${this.bossHp.hp}/${this.bossHp.maxHp}`, barX + barW + 4, barY);
     }
 
@@ -161,9 +165,9 @@ class Hud {
       fill(255, 255, 0);
       textAlign(CENTER, CENTER);
       textSize(32);
-      text(this.victory ? "VICTORY" : "GAME OVER", width / 2, height / 2 - 20);
+      text(this.i18n("hud.victory"), width / 2, height / 2 - 20);
       textSize(16);
-      text("Press ENTER to restart", width / 2, height / 2 + 20);
+      text(this.i18n("hud.restart"), width / 2, height / 2 + 20);
     }
 
     if (this.recording) {

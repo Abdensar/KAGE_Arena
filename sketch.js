@@ -17,6 +17,9 @@ let debugMode = false;
 let transitionTimer = 0;
 let transitionText = "";
 let victoryTimer = 0;
+let language = "fr";
+let showSoundButton = false;
+let soundOn = AudioFX.enabled;
 
 function preload() {
   assetLoader = new AssetLoader();
@@ -126,7 +129,7 @@ function spawnNextWave() {
     const cfg = spawner.getCurrentZoneConfig();
     const waveNum = spawner.waveIndex;
     const totalWaves = cfg.waves;
-    hud.showMessage("ZONE " + (spawner.currentZoneIndex + 1) + " — WAVE " + waveNum + " / " + totalWaves, 120);
+    hud.showMessage(I18N.t("msg.zoneWave", { zone: spawner.currentZoneIndex + 1, wave: waveNum, total: totalWaves }), 120);
   }
 }
 
@@ -163,10 +166,10 @@ function keyPressed() {
   if (key === 'p' || key === 'P') {
     if (state === "play") {
       state = "paused";
-      hud.showMessage("Paused", 120);
+      hud.showMessage(I18N.t("msg.paused"), 120);
     } else if (state === "paused") {
       state = "play";
-      hud.showMessage("Resuming...", 120);
+      hud.showMessage(I18N.t("msg.resuming"), 120);
     }
     return;
   }
@@ -187,6 +190,16 @@ function keyPressed() {
     if (keyCode === ESCAPE || key === 'q' || key === 'Q') {
       state = "menu";
       initGame();
+      return;
+    }
+    if (key === 's' || key === 'S') {
+      AudioFX.toggle();
+      soundOn = AudioFX.enabled;
+      return;
+    }
+    if (key === 'l' || key === 'L') {
+      language = language === "fr" ? "en" : "fr";
+      I18N.set(language);
       return;
     }
     return;
@@ -213,18 +226,21 @@ function keyPressed() {
     const beforeScore = combat.score;
     const hits = combat.attack(player, ninjas, hitStop, sparks, blood);
     hud.score += hits * 100 + (combat.score - beforeScore);
+    AudioFX.play("hit");
   }
   if (key === 'j' || key === 'J') {
     combat.parry();
+    AudioFX.play("parry");
   }
   if (key === 'e' || key === 'E') {
     for (let h of hostages) {
       if (!h.rescued && dist(h.pos.x, h.pos.y, player.pos.x, player.pos.y) < 80) {
         h.rescued = true;
         h.exitTarget = createVector(-200, h.pos.y);
-        hud.showMessage("Hostage rescued!", 120);
+        hud.showMessage(I18N.t("msg.hostageRescued"), 120);
         hud.score += 100;
         hud.setEPrompt("");
+        AudioFX.play("rescue");
         break;
       }
     }
@@ -233,14 +249,51 @@ function keyPressed() {
         s.talkTimer = 60;
         const zoneName = world.zone ? world.zone.name : "unknown";
         const dialogues = {
-          "Village Courtyard": "Sensei: Seek balance within. The village watches over the path ahead.",
-          "Bamboo Outskirts": "Sensei: The bamboo bends but does not break. Your training continues.",
-          "Crimson Shrine": "Sensei: The Shogun awaits. Your final test begins here."
+          "Village Courtyard": I18N.t("dialogue.village"),
+          "Bamboo Outskirts": I18N.t("dialogue.bamboo"),
+          "Crimson Shrine": I18N.t("dialogue.shrine")
         };
-        hud.setDialogue(dialogues[zoneName] || "Sensei: Seek balance within.");
+        hud.setDialogue(dialogues[zoneName] || I18N.t("dialogue.default"));
         hud.setEPrompt("");
+        AudioFX.play("heal");
         break;
       }
+    }
+  }
+  if (key === 'l' || key === 'L') {
+    language = language === "fr" ? "en" : "fr";
+    I18N.set(language);
+  }
+}
+
+function mousePressed() {
+  const cx = width / 2;
+  const cy = height / 2;
+  const btnW = 120;
+  const btnH = 30;
+  const pad = 20;
+
+  if (state === "menu") {
+    if (mouseX >= cx - btnW / 2 && mouseX <= cx + btnW / 2 &&
+        mouseY >= cy - btnH / 2 - pad && mouseY <= cy + btnH / 2 + pad) {
+      language = language === "fr" ? "en" : "fr";
+      I18N.set(language);
+    } else if (mouseX >= cx - btnW / 2 && mouseX <= cx + btnW / 2 &&
+               mouseY >= cy + pad && mouseY <= cy + pad + btnH) {
+      AudioFX.toggle();
+      soundOn = AudioFX.enabled;
+    }
+  }
+
+  if (state === "paused") {
+    if (mouseX >= cx - btnW / 2 && mouseX <= cx + btnW / 2 &&
+        mouseY >= cy - btnH / 2 - pad && mouseY <= cy + btnH / 2 + pad) {
+      language = language === "fr" ? "en" : "fr";
+      I18N.set(language);
+    } else if (mouseX >= cx - btnW / 2 && mouseX <= cx + btnW / 2 &&
+               mouseY >= cy + pad && mouseY <= cy + pad + btnH) {
+      AudioFX.toggle();
+      soundOn = AudioFX.enabled;
     }
   }
 }
@@ -275,14 +328,14 @@ function updatePlay() {
     let prompt = "";
     for (let h of hostages) {
       if (!h.rescued && dist(h.pos.x, h.pos.y, player.pos.x, player.pos.y) < 80) {
-        prompt = "Press E to rescue";
+        prompt = I18N.t("prompt.rescue");
         break;
       }
     }
     if (!prompt) {
       for (let s of senseis) {
         if (dist(s.pos.x, s.pos.y, player.pos.x, player.pos.y) < 80 && s.dialogueCooldown <= 0 && s.talkTimer <= 0) {
-          prompt = "Press E to talk";
+          prompt = I18N.t("prompt.talk");
           break;
         }
       }
@@ -295,7 +348,7 @@ function updatePlay() {
     const boss = ninjas.find(n => n.isBoss && n.alive);
     hud.bossHp = boss ? { hp: boss.hp, maxHp: boss.maxHp } : null;
 
-    hud.setZone(world.zone ? world.zone.name : "");
+    hud.setZone(I18N.zoneName(world.zone ? world.zone.name : ""));
     hud.setHidden(world.isHiding(player));
     hud.hp = combat.playerHp;
     if (hud.hp < hpBefore) hud.posture = min(hud.maxPosture, hud.posture + 20);
@@ -341,7 +394,7 @@ function checkZoneProgression() {
     if (cfg.isBoss) {
       state = "victory";
       victoryTimer = 0;
-      hud.showMessage("YOU VICTORY", 300);
+      hud.showMessage(I18N.t("msg.victory"), 300);
       return;
     }
 
@@ -366,11 +419,11 @@ function triggerZoneComplete() {
 
   if (currentZoneIndex === 0) {
     combat.playerHp = min(100, combat.playerHp + 30);
-    hud.setDialogue("Sensei: Your path continues to Bamboo Outskirts. Rescue hostages and find the Sensei.", 240);
-    transitionText = "ZONE 1 CLEARED — Sensei heals you (+30 HP)\nStory: The village is safe, but the path north leads to bamboo.";
+    hud.setDialogue(I18N.t("dialogue.zone1clear"), 240);
+    transitionText = I18N.t("transition.zone1");
   } else if (currentZoneIndex === 1) {
-    hud.setDialogue("Sensei: The Shogun awaits at Crimson Shrine. Your training is nearly complete.", 240);
-    transitionText = "ZONE 2 CLEARED — Sensei: The Shogun awaits\nStory: The bamboo forest gives way to the shrine. The final battle begins.";
+    hud.setDialogue(I18N.t("dialogue.zone2clear"), 240);
+    transitionText = I18N.t("transition.zone2");
   }
 
   spawner.advanceZone();
@@ -513,22 +566,22 @@ function drawStory() {
 
   fill(255, 245, 230);
   textSize(42);
-  text("KANEKI'S PATH", width / 2, height * 0.22);
+  text(I18N.t("menu.title"), width / 2, height * 0.22);
 
   fill(200, 210, 225);
   textSize(18);
   const storyLines = [
-    "A lone samurai walks the path of shadows.",
-    "Three zones stand between you and the Shogun.",
-    "",
-    "Zone 1 — Village Courtyard: 3 waves, 3 hostages, 2 Sensei.",
-    "Zone 2 — Bamboo Outskirts: 4 waves, 4 hostages, 1 Sensei.",
-    "Zone 3 — Crimson Shrine: The Shogun awaits.",
-    "",
-    "Rescue hostages. Defeat all guards. Seek the Sensei.",
-    "Only then the path forward opens."
+    I18N.t("menu.story1"),
+    I18N.t("menu.story2"),
+    I18N.t("menu.story3"),
+    I18N.t("menu.story4"),
+    I18N.t("menu.story5"),
+    I18N.t("menu.story6"),
+    I18N.t("menu.story7"),
+    I18N.t("menu.story8"),
+    I18N.t("menu.story9")
   ];
-  let y = height * 0.30;
+  let y = height * 0.28;
   for (const line of storyLines) {
     text(line, width / 2, y);
     y += 26;
@@ -536,8 +589,9 @@ function drawStory() {
 
   fill(150, 160, 175);
   textSize(14);
-  text("WASD move   ·   K attack   ·   J parry   ·   E interact   ·   R record", width / 2, height * 0.85);
-  text("V: Debug toggle   ·   P: Pause   ·   ENTER: Begin journey", width / 2, height * 0.90);
+  const langBtnLabel = language === "fr" ? I18N.t("ui.lang") : I18N.t("ui.lang");
+  text(langBtnLabel + " / " + (AudioFX.enabled ? I18N.t("ui.soundOn") : I18N.t("ui.soundOff")), width / 2, height * 0.85);
+  text(I18N.t("menu.controls2"), width / 2, height * 0.90);
 
   if (debugMode) {
     fill(255, 255, 100);
@@ -584,17 +638,17 @@ function drawVictory() {
 
   fill(100, 255, 180);
   textSize(56);
-  text("YOU VICTORY", width / 2, height * 0.35);
+  text(I18N.t("victory.title"), width / 2, height * 0.35);
 
   fill(235, 240, 250);
   textSize(20);
-  text("The Shogun has fallen.", width / 2, height * 0.45);
-  text("Score: " + hud.score, width / 2, height * 0.52);
-  text("Total guards defeated: " + spawner.guardsKilled, width / 2, height * 0.58);
+  text(I18N.t("victory.subtitle"), width / 2, height * 0.45);
+  text(I18N.t("victory.score") + hud.score, width / 2, height * 0.52);
+  text(I18N.t("victory.guards") + spawner.guardsKilled, width / 2, height * 0.58);
 
   fill(190, 200, 215);
   textSize(16);
-  text("Press ENTER to return to Kaneki's Path", width / 2, height * 0.7);
+  text(I18N.t("victory.restart"), width / 2, height * 0.7);
 
   // Story epilogue
   textSize(14);
@@ -602,17 +656,17 @@ function drawVictory() {
   fill(200, 210, 225);
   let y = height * 0.72;
   const epilogue = [
-    "\"The Shogun has fallen,\" the elders proclaim.",
-    "Yet the path ahead remains uncertain.",
-    "Your journey has spanned three zones.",
-    "Zone 1: Village Courtyard - where you learned",
-    "  the ways of the samurai and rescued the innocent.",
-    "Zone 2: Bamboo Outskirts - where you honed",
-    "  your skills and earned the Sensei's trust.",
-    "Zone 3: Crimson Shrine - where the Shogun fell.",
-    "",
-    "But new threats may stir in the shadows.",
-    "Your training is never truly complete."
+    I18N.t("victory.epi1"),
+    I18N.t("victory.epi2"),
+    I18N.t("victory.epi3"),
+    I18N.t("victory.epi4"),
+    I18N.t("victory.epi5"),
+    I18N.t("victory.epi6"),
+    I18N.t("victory.epi7"),
+    I18N.t("victory.epi8"),
+    I18N.t("victory.epi9"),
+    I18N.t("victory.epi10"),
+    I18N.t("victory.epi11")
   ];
   for (const line of epilogue) {
     text(line, width * 0.35, y);
@@ -630,13 +684,13 @@ function drawGameOver() {
   textFont("monospace");
   fill(255, 90, 100);
   textSize(48);
-  text("GAME OVER", width / 2, height * 0.4);
+  text(I18N.t("gameover.title"), width / 2, height * 0.4);
   fill(235, 240, 250);
   textSize(16);
-  text("Score " + hud.score + "   ·   Wave " + hud.wave, width / 2, height * 0.5);
+  text(I18N.t("gameover.stats", { score: hud.score, wave: hud.wave }), width / 2, height * 0.5);
   fill(190, 200, 215);
   textSize(14);
-  text("Press ENTER to restart zone", width / 2, height * 0.58);
+  text(I18N.t("gameover.restart"), width / 2, height * 0.58);
   pop();
 }
 
@@ -651,13 +705,33 @@ function drawPause() {
 
   fill(100, 255, 180);
   textSize(36);
-  text("PAUSED", width / 2, height * 0.35);
+  text(I18N.t("pause.title"), width / 2, height * 0.35);
 
   fill(200, 210, 225);
   textSize(18);
-  text("Resume: R / P", width / 2, height * 0.5);
-  text("Restart zone: M", width / 2, height * 0.6);
-  text("Main menu: ESC", width / 2, height * 0.7);
+  text(I18N.t("pause.resume"), width / 2, height * 0.5);
+  text(I18N.t("pause.restart"), width / 2, height * 0.6);
+  text(I18N.t("pause.menu"), width / 2, height * 0.7);
+
+  const cx = width / 2;
+  const cy = height / 2;
+  const btnW = 120;
+  const btnH = 30;
+  const pad = 20;
+
+  if (state === "paused") {
+    fill(255, 255, 255);
+    noStroke();
+    rect(cx - btnW / 2, cy - btnH / 2 - pad, btnW, btnH, 4);
+    fill(0, 0, 0);
+    textAlign(CENTER, CENTER);
+    textFont("monospace");
+    textSize(14);
+    text(I18N.t("ui.lang") + " / " + (AudioFX.enabled ? I18N.t("ui.soundOn") : I18N.t("ui.soundOff")), cx, cy - btnH / 2 - pad / 2);
+
+    rect(cx - btnW / 2, cy + pad, btnW, btnH, 4);
+    text(I18N.t("ui.lang") + " / " + (AudioFX.enabled ? I18N.t("ui.soundOn") : I18N.t("ui.soundOff")), cx, cy + pad + btnH / 2);
+  }
 
   pop();
 }
