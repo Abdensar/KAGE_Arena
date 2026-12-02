@@ -1,7 +1,7 @@
 # HANDOFF — KAGE_Arena
-STATUS: P8C in progress (T01–T41e passed); T41f pending
-NEXT TASK: T41f
-DONE: T01–T39 + T41a + T41b + T41c + T41d + T41e (all passed)
+STATUS: P8C in progress (T01–T41g passed); T41h pending
+NEXT TASK: T41h
+DONE: T01–T39 + T41a + T41b + T41c + T41d + T41e + T41f + T41g (all passed)
 PASS RULE: visual-only on localhost:8001; report Visible now / Deferred (task id); backend tasks are code checkpoints
 FILES MAP: index.html, sketch.js, entities/{vehicle,obstacle,player,ninja,spark,blood,assetLoader,animationController,hostage,sensei,shogun}.js, systems/{hitStop,combat,hud,sliders,spawner,recorder,world}.js
 KNOWN ISSUES: T41d parry/recoil balance; T41e damp hurt velocity; bushes kept out of solids array; menu overlay

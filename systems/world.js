@@ -179,17 +179,34 @@ class World {
     }
   }
 
-  getOffset(player) {
+  getOffset(player, zoneIndex = null) {
     const viewW = typeof width !== "undefined" ? width : 800;
     const viewH = typeof height !== "undefined" ? height : 600;
     const maxX = Math.max(0, this.w - viewW);
     const maxY = Math.max(0, this.h - viewH);
-    const px = player && player.pos ? player.pos.x : this.w / 2;
-    const py = player && player.pos ? player.pos.y : this.h / 2;
-    return createVector(
-      constrain(px - viewW / 2, 0, maxX),
-      constrain(py - viewH / 2, 0, maxY)
-    );
+
+    let px, py;
+    if (player && player.pos) {
+      px = player.pos.x;
+      py = player.pos.y;
+    } else {
+      px = this.w / 2;
+      py = this.h / 2;
+    }
+
+    // Zone clamping: restrict camera to current zone boundaries
+    if (zoneIndex !== null && this.zones[zoneIndex]) {
+      const zone = this.zones[zoneIndex];
+      const zoneMinX = zone.x;
+      const zoneMaxX = zone.x + zone.w;
+      // Clamp player x to zone, with some margin for camera view
+      px = constrain(px, zoneMinX + viewW / 4, zoneMaxX - viewW / 4);
+    }
+
+    px = constrain(px - viewW / 2, 0, maxX);
+    py = constrain(py - viewH / 2, 0, maxY);
+
+    return createVector(px, py);
   }
 
   zoneAt(target) {

@@ -359,7 +359,7 @@ function updateVictory() {
 }
 
 function drawWorld() {
-  camera = world.getOffset(player);
+  camera = world.getOffset(player, spawner.currentZoneIndex);
 
   world.showGround(camera);
 
