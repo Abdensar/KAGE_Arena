@@ -5,6 +5,7 @@ class Shogun extends Ninja {
     this.maxHp = 50;
     this.hp = 50;
     this.power = 20;
+    this.isBoss = true;
     this.state = "patrol";
     this.attackCooldown = 0;
     this.slashTimer = 0;
@@ -22,10 +23,14 @@ class Shogun extends Ninja {
 
   update(player, ninjas, avoidables) {
     if (!player) return;
-    if (this.dead) return;
+    this.updateTimers();
+    if (this.dead) {
+      this.deathTimer++;
+      return;
+    }
 
     if (this.hurtTimer > 0) {
-      super.update();
+      Vehicle.prototype.update.call(this);
       this.vel.limit(this.maxSpeed * 0.5);
       this.worldBounds(this.worldW || width, this.worldH || height);
       if (this.solids.length > 0) this.resolveObstacles(this.solids);
@@ -44,8 +49,10 @@ class Shogun extends Ninja {
       if (this.slashTimer <= 0) this.applyForce(this.pursue(player));
       const toPlayer = p5.Vector.sub(player.pos, this.pos);
       const d = toPlayer.mag();
-      const facingPlayer = this.facing.magSq() < 0.0001 || !toPlayer || toPlayer.magSq() < 0.0001 || toPlayer.copy().normalize().dot(this.facing) > 0.2;
-      if (d < this.attackRange && this.attackCooldown <= 0 && facingPlayer) this.startSlash();
+      if (d < this.attackRange && this.attackCooldown <= 0 && toPlayer.magSq() > 0.0001) {
+        this.facing.set(toPlayer.x, toPlayer.y).normalize();
+        this.startSlash();
+      }
     } else {
       this.patrol();
     }
@@ -53,7 +60,7 @@ class Shogun extends Ninja {
     if (ninjas) this.applyForce(this.separate(ninjas.filter(n => n !== this)));
     if (avoidables && avoidables.length > 0) this.applyForce(this.avoid(avoidables));
 
-    super.update();
+    Vehicle.prototype.update.call(this);
     this.vel.limit(this.slashTimer > 10 ? this.maxSpeed * 1.4 : this.maxSpeed);
     this.updateFacing();
     this.worldBounds(this.worldW || width, this.worldH || height);
@@ -91,7 +98,7 @@ class Shogun extends Ninja {
     this.slashTimer = 20;
     this.attackCooldown = 100;
     this.animClock = 0;
-    this.vel.add(p5.Vector.mult(this.facing, 2));
+    this.vel.set(this.facing.x * 1.2, this.facing.y * 1.2);
   }
 
   show() {
