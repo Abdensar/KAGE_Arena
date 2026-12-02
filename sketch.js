@@ -12,7 +12,6 @@ let assetLoader;
 let recorder;
 let sparks = [];
 let blood = [];
-let camera;
 let state = "menu";
 let debugMode = false;
 let transitionTimer = 0;
@@ -33,6 +32,7 @@ function setup() {
 }
 
 function initGame() {
+  world.loadZone(0);
   player = createPlayer();
   combat = new Combat();
   hitStop = new HitStop();
@@ -50,7 +50,7 @@ function initGame() {
   spawner.guardsKilled = 0;
   spawner.zoneGuardsKilled = [0, 0, 0];
 
-  const zone = world.zones[0];
+  const zone = world.zone;
   for (const hPos of zone.hostages) {
     const h = new Hostage(hPos.x, hPos.y, assetLoader);
     h.worldW = world.w;
@@ -70,7 +70,8 @@ function initGame() {
 }
 
 function createPlayer() {
-  const entity = new Player(400, 700, assetLoader);
+  const spawn = world.zone && world.zone.spawn ? world.zone.spawn : { x: 300, y: 700 };
+  const entity = new Player(spawn.x, spawn.y, assetLoader);
   entity.worldW = world.w;
   entity.worldH = world.h;
   entity.solids = world.getSolids();
@@ -82,11 +83,12 @@ function startZone(zoneIndex) {
   spawner.waveIndex = 0;
   spawner.sideCursor = 0;
 
+  world.loadZone(zoneIndex);
   ninjas = [];
   hostages = [];
   senseis = [];
 
-  const zone = world.zones[zoneIndex];
+  const zone = world.zone;
   for (const hPos of zone.hostages) {
     const h = new Hostage(hPos.x, hPos.y, assetLoader);
     h.worldW = world.w;
@@ -100,6 +102,17 @@ function startZone(zoneIndex) {
     s.worldH = world.h;
     s.solids = world.getSolids();
     senseis.push(s);
+  }
+
+  if (player) {
+    const spawn = zone.spawn || { x: 300, y: 700 };
+    player.pos.set(spawn.x, spawn.y);
+    player.vel.set(0, 0);
+    player.acc.set(0, 0);
+    player.worldW = world.w;
+    player.worldH = world.h;
+    player.solids = world.getSolids();
+    player.hidden = false;
   }
 
   state = "play";
@@ -135,8 +148,9 @@ function keyPressed() {
       state = "menu";
       initGame();
     } else if (state === "over") {
+      const zoneIdx = spawner.currentZoneIndex;
       initGame();
-      startZone(spawner.currentZoneIndex);
+      startZone(zoneIdx);
     }
     return;
   }
@@ -217,8 +231,7 @@ function keyPressed() {
     for (let s of senseis) {
       if (dist(s.pos.x, s.pos.y, player.pos.x, player.pos.y) < 80 && s.dialogueCooldown <= 0 && s.talkTimer <= 0) {
         s.talkTimer = 60;
-        const zone = world.zoneAt(player.pos);
-        const zoneName = zone ? zone.name : "unknown";
+        const zoneName = world.zone ? world.zone.name : "unknown";
         const dialogues = {
           "Village Courtyard": "Sensei: Seek balance within. The village watches over the path ahead.",
           "Bamboo Outskirts": "Sensei: The bamboo bends but does not break. Your training continues.",
@@ -279,8 +292,7 @@ function updatePlay() {
     const hpBefore = hud.hp;
     combat.update(player, ninjas, hitStop, sparks, blood);
 
-    const currentZone = world.zoneAt(player.pos.x);
-    hud.setZone(currentZone ? currentZone.name : "");
+    hud.setZone(world.zone ? world.zone.name : "");
     hud.setHidden(world.isHiding(player));
     hud.hp = combat.playerHp;
     if (hud.hp < hpBefore) hud.posture = min(hud.maxPosture, hud.posture + 20);
@@ -346,7 +358,7 @@ function triggerZoneComplete() {
   state = "transition";
   transitionTimer = 0;
 
-  const currentZoneIndex = spawner.currentZoneIndex - 1; // Zone was just advanced
+  const currentZoneIndex = spawner.currentZoneIndex;
   const zone = world.zones[currentZoneIndex] || world.zones[0];
 
   if (currentZoneIndex === 0) {
@@ -376,36 +388,41 @@ function updateVictory() {
 }
 
 function drawWorld() {
-  camera = world.getOffset(player, spawner.currentZoneIndex);
+  const fit = world.getFit();
+  const offset = { x: 0, y: 0 };
 
-  world.showGround(camera);
+  push();
+  translate(fit.x, fit.y);
+  scale(fit.scale);
+
+  world.showGround(offset);
 
   const layers = [];
   for (const prop of world.getDrawables()) {
-    if (!world.isVisible(prop.pos.x - prop.w / 2, prop.pos.y - prop.h, prop.w, prop.h, camera)) continue;
+    if (!world.isVisible(prop.pos.x - prop.w / 2, prop.pos.y - prop.h, prop.w, prop.h, offset)) continue;
     layers.push({ depth: prop.getDepth(), draw: () => prop.show() });
   }
 
   const showActors = state !== "menu" && state !== "story";
   if (showActors) {
     for (const ninja of ninjas) {
-      if (!world.isVisible(ninja.pos.x - 32, ninja.pos.y - 48, 64, 80, camera)) continue;
+      if (!world.isVisible(ninja.pos.x - 32, ninja.pos.y - 48, 64, 80, offset)) continue;
       layers.push({ depth: ninja.pos.y + 20, draw: () => ninja.show() });
     }
     for (const h of hostages) {
-      if (!world.isVisible(h.pos.x - h.r, h.pos.y - h.r, h.r * 2, h.r * 2, camera)) continue;
+      if (!world.isVisible(h.pos.x - h.r, h.pos.y - h.r, h.r * 2, h.r * 2, offset)) continue;
       layers.push({ depth: h.pos.y, draw: () => h.show() });
     }
     for (const s of senseis) {
-      if (!world.isVisible(s.pos.x - s.r, s.pos.y - s.r, s.r * 2, s.r * 2, camera)) continue;
+      if (!world.isVisible(s.pos.x - s.r, s.pos.y - s.r, s.r * 2, s.r * 2, offset)) continue;
       layers.push({ depth: s.pos.y + 20, draw: () => s.show() });
     }
     for (const spark of sparks) {
-      if (!world.isVisible(spark.pos.x - 12, spark.pos.y - 12, 24, 24, camera)) continue;
+      if (!world.isVisible(spark.pos.x - 12, spark.pos.y - 12, 24, 24, offset)) continue;
       layers.push({ depth: spark.pos.y, draw: () => spark.show() });
     }
     for (const drop of blood) {
-      if (!world.isVisible(drop.pos.x - 12, drop.pos.y - 12, 24, 24, camera)) continue;
+      if (!world.isVisible(drop.pos.x - 12, drop.pos.y - 12, 24, 24, offset)) continue;
       layers.push({ depth: drop.pos.y, draw: () => drop.show() });
     }
 
@@ -414,8 +431,6 @@ function drawWorld() {
 
   layers.sort((a, b) => a.depth - b.depth);
 
-  push();
-  translate(-camera.x, -camera.y);
   for (const layer of layers) {
     layer.draw();
   }
@@ -432,9 +447,9 @@ function drawWorld() {
   if (debugMode) {
     drawDebug();
   }
-  pop();
 
-  world.showFx(camera);
+  world.showFx(offset);
+  pop();
 }
 
 function drawDebug() {
