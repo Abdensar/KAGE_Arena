@@ -8,10 +8,13 @@ class Vehicle {
     this.r = 8;
     this.footOffset = 0;
     this.desired = createVector(0, 0);
+    this.debugSteer = createVector(0, 0);
+    this.lastSteer = createVector(0, 0);
   }
 
   applyForce(force) {
     this.acc.add(force);
+    if (this.debugSteer) this.debugSteer.add(force);
   }
 
   update() {
@@ -19,6 +22,10 @@ class Vehicle {
     this.vel.limit(this.maxSpeed);
     this.pos.add(this.vel);
     this.acc.mult(0);
+    if (this.debugSteer) {
+      this.lastSteer.set(this.debugSteer.x, this.debugSteer.y);
+      this.debugSteer.set(0, 0);
+    }
   }
 
   seek(target, arrival = false, d = 0) {
@@ -175,15 +182,65 @@ class Vehicle {
     pop();
   }
 
-  showDebug() {
-    this.drawVector(this.desired, [70, 200, 255]);
-    this.drawVector(this.vel, [120, 255, 120]);
+  showDebug(avoidables = null) {
+    const desired = this.desired && this.desired.magSq() > 0.0001 ? this.desired.copy().mult(1.6) : null;
+    if (desired) this.drawVector(desired, [70, 200, 255]);
+
+    const steer = this.lastSteer && this.lastSteer.magSq() > 0.0001 ? this.lastSteer.copy().mult(14) : null;
+    if (steer) this.drawVector(steer, [255, 160, 60]);
+
+    const vel = this.vel.magSq() > 0.0001 ? this.vel.copy().mult(5) : null;
+    if (vel) this.drawVector(vel, [120, 255, 120]);
+
     push();
     noFill();
-    stroke(255, 255, 255, 90);
+    strokeWeight(1);
+    const vision = this.visionRange || this.detectionRadius || 0;
+    if (vision > 0) {
+      stroke(90, 170, 255, 80);
+      circle(this.pos.x, this.pos.y, vision * 2);
+    }
+    const sepR = this.separationRadius || this.r * 2;
+    stroke(250, 220, 80, 80);
+    circle(this.pos.x, this.pos.y, sepR * 2);
+    stroke(255, 255, 255, 110);
     rectMode(CENTER);
     rect(this.pos.x, this.pos.y, this.r * 2, this.r * 2);
     pop();
+
+    const dir = this.vel.magSq() > 0.01 ? this.vel.copy() : this.facing ? this.facing.copy() : createVector(1, 0);
+    if (dir.magSq() < 0.0001) dir.set(1, 0);
+    const ahead = dir.setMag(25 + this.vel.mag() * 4);
+    const end = p5.Vector.add(this.pos, ahead);
+    push();
+    stroke(255, 90, 90, 170);
+    strokeWeight(1.5);
+    line(this.pos.x, this.pos.y, end.x, end.y);
+    noFill();
+    circle(end.x, end.y, this.r * 4);
+    pop();
+
+    if (avoidables && avoidables.length > 0) {
+      let closest = null;
+      let best = Infinity;
+      for (const o of avoidables) {
+        if (!o || o === this || !o.pos) continue;
+        const d = p5.Vector.dist(this.pos, o.pos);
+        if (d < best) {
+          best = d;
+          closest = o;
+        }
+      }
+      if (closest) {
+        push();
+        stroke(255, 90, 90, 110);
+        strokeWeight(1);
+        line(end.x, end.y, closest.pos.x, closest.pos.y);
+        noFill();
+        circle(closest.pos.x, closest.pos.y, (closest.r || 12) * 2);
+        pop();
+      }
+    }
   }
 
   show() {
