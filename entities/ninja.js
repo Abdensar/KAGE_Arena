@@ -26,6 +26,7 @@ class Ninja extends Vehicle {
     const meta = this.assets ? this.assets.getMeta("ninja") : null;
     this.anim = meta ? new AnimationController(meta) : null;
     this.animClock = 0;
+    this.zoneIndex = 0; // Track which zone this ninja belongs to
   }
 
   canSee(player) {
@@ -73,6 +74,7 @@ class Ninja extends Vehicle {
       this.vel.mult(0.85);
       this.worldBounds(this.worldW || width, this.worldH || height);
       if (this.solids.length > 0) this.resolveObstacles(this.solids);
+      this.clampToZone();
       return;
     }
 
@@ -83,6 +85,7 @@ class Ninja extends Vehicle {
       this.updateFacing();
       this.worldBounds(this.worldW || width, this.worldH || height);
       if (this.solids.length > 0) this.resolveObstacles(this.solids);
+      this.clampToZone();
       return;
     }
 
@@ -112,6 +115,17 @@ class Ninja extends Vehicle {
     this.updateFacing();
     this.worldBounds(this.worldW || width, this.worldH || height);
     if (this.solids.length > 0) this.resolveObstacles(this.solids);
+    this.clampToZone();
+  }
+
+  clampToZone() {
+    const zone = world.zones[this.zoneIndex];
+    if (!zone) return;
+    const minX = zone.x;
+    const maxX = zone.x + zone.w;
+    if (this.pos.x < minX) this.pos.x = minX;
+    if (this.pos.x > maxX) this.pos.x = maxX;
+    this.vel.x = 0;
   }
 
   updateTimers() {

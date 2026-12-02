@@ -15,6 +15,7 @@ let blood = [];
 let camera;
 let state = "menu";
 let debugMode = false;
+let paused = false;
 let transitionTimer = 0;
 let transitionText = "";
 let victoryTimer = 0;
@@ -142,19 +143,45 @@ function keyPressed() {
   }
 
   if (key === 'v' || key === 'V') {
-    if (state === "menu") {
-      debugMode = !debugMode;
-    }
+    debugMode = !debugMode;
+    return;
+  }
+
+  if (key === 'p' || key === 'P') {
+    paused = !paused;
+    if (!paused) hud.showMessage("Game Paused", 120);
+    else hud.showMessage("Resuming...", 120);
     return;
   }
 
   if (key === 'r' || key === 'R') {
+    if (state === "paused") {
+      paused = false;
+      hud.showMessage("Resuming...", 120);
+      return;
+    }
     if (recorder.recording) {
       recorder.stop();
     } else {
       recorder.start();
     }
     return;
+  }
+
+  if (key === 'm' || key === 'M') {
+    if (state === "paused") {
+      state = "menu";
+      initGame();
+      return;
+    }
+  }
+
+  if (keyCode === ESCAPE) {
+    if (state === "paused") {
+      state = "menu";
+      initGame();
+      return;
+    }
   }
 
   if (state !== "play") return;
@@ -190,6 +217,8 @@ function keyPressed() {
 }
 
 function updatePlay() {
+  if (paused) return;
+
   const frozen = hitStop.getDeltaTime() === 0;
 
   if (!frozen) {
@@ -539,6 +568,28 @@ function drawGameOver() {
   pop();
 }
 
+function drawPause() {
+  push();
+  noStroke();
+  fill(5, 6, 8, 220);
+  rect(0, 0, width, height);
+
+  textAlign(CENTER, CENTER);
+  textFont("monospace");
+
+  fill(100, 255, 180);
+  textSize(36);
+  text("PAUSED", width / 2, height * 0.35);
+
+  fill(200, 210, 225);
+  textSize(18);
+  text("Resume: R", width / 2, height * 0.5);
+  text("Restart: M", width / 2, height * 0.6);
+  text("Menu: ESC", width / 2, height * 0.7);
+
+  pop();
+}
+
 function draw() {
   background(11, 13, 16);
   sliders.apply(player, ninjas);
@@ -546,6 +597,8 @@ function draw() {
 
   if (state === "play") {
     updatePlay();
+  } else if (state === "paused") {
+    drawPause();
   } else if (state === "transition") {
     updateTransition();
   } else if (state === "victory") {

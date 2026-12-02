@@ -114,6 +114,7 @@ class Spawner {
     for (let i = 0; i < count; i++) {
       const point = zone ? this.findPointInZone(zone, solids, bushes, ninjas) : this.findPoint(player, zone, solids, bushes, ninjas);
       const ninja = new Ninja(point.x, point.y);
+      ninja.zoneIndex = this.currentZoneIndex;
       if (this.world) {
         ninja.worldW = this.world.w;
         ninja.worldH = this.world.h;
