@@ -168,7 +168,7 @@ class Vehicle {
     const end = p5.Vector.add(this.pos, vector);
     push();
     stroke(col);
-    strokeWeight(1.5);
+    strokeWeight(2.5);
     line(this.pos.x, this.pos.y, end.x, end.y);
     const head = Math.min(8, vector.mag() * 0.4);
     if (head > 2) {
@@ -183,27 +183,27 @@ class Vehicle {
   }
 
   showDebug(avoidables = null) {
-    const desired = this.desired && this.desired.magSq() > 0.0001 ? this.desired.copy().mult(1.6) : null;
+    const desired = this.desired && this.desired.magSq() > 0.0001 ? this.desired.copy().mult(5) : null;
     if (desired) this.drawVector(desired, [70, 200, 255]);
 
-    const steer = this.lastSteer && this.lastSteer.magSq() > 0.0001 ? this.lastSteer.copy().mult(14) : null;
+    const steer = this.lastSteer && this.lastSteer.magSq() > 0.0001 ? this.lastSteer.copy().mult(50) : null;
     if (steer) this.drawVector(steer, [255, 160, 60]);
 
-    const vel = this.vel.magSq() > 0.0001 ? this.vel.copy().mult(5) : null;
+    const vel = this.vel.magSq() > 0.0001 ? this.vel.copy().mult(7) : null;
     if (vel) this.drawVector(vel, [120, 255, 120]);
 
     push();
     noFill();
-    strokeWeight(1);
+    strokeWeight(2.5);
     const vision = this.visionRange || this.detectionRadius || 0;
     if (vision > 0) {
-      stroke(90, 170, 255, 80);
+      stroke(90, 170, 255, 110);
       circle(this.pos.x, this.pos.y, vision * 2);
     }
     const sepR = this.separationRadius || this.r * 2;
-    stroke(250, 220, 80, 80);
+    stroke(250, 220, 80, 110);
     circle(this.pos.x, this.pos.y, sepR * 2);
-    stroke(255, 255, 255, 110);
+    stroke(255, 255, 255, 140);
     rectMode(CENTER);
     rect(this.pos.x, this.pos.y, this.r * 2, this.r * 2);
     pop();
@@ -214,7 +214,7 @@ class Vehicle {
     const end = p5.Vector.add(this.pos, ahead);
     push();
     stroke(255, 90, 90, 170);
-    strokeWeight(1.5);
+    strokeWeight(3);
     line(this.pos.x, this.pos.y, end.x, end.y);
     noFill();
     circle(end.x, end.y, this.r * 4);
@@ -234,7 +234,7 @@ class Vehicle {
       if (closest) {
         push();
         stroke(255, 90, 90, 110);
-        strokeWeight(1);
+        strokeWeight(2);
         line(end.x, end.y, closest.pos.x, closest.pos.y);
         noFill();
         circle(closest.pos.x, closest.pos.y, (closest.r || 12) * 2);
