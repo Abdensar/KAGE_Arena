@@ -292,6 +292,9 @@ function updatePlay() {
     const hpBefore = hud.hp;
     combat.update(player, ninjas, hitStop, sparks, blood);
 
+    const boss = ninjas.find(n => n.isBoss && n.alive);
+    hud.bossHp = boss ? { hp: boss.hp, maxHp: boss.maxHp } : null;
+
     hud.setZone(world.zone ? world.zone.name : "");
     hud.setHidden(world.isHiding(player));
     hud.hp = combat.playerHp;
@@ -433,6 +436,26 @@ function drawWorld() {
 
   for (const layer of layers) {
     layer.draw();
+  }
+
+  for (const ninja of ninjas) {
+    if (!ninja.alive) continue;
+    const boss = !!ninja.isBoss;
+    if (!boss && ninja.hp >= ninja.maxHp) continue;
+    const barW = boss ? 72 : 36;
+    const barH = boss ? 6 : 4;
+    const bx = ninja.pos.x - barW / 2;
+    const by = ninja.pos.y - (boss ? 64 : 42);
+    const ratio = Math.max(0, Math.min(1, ninja.hp / ninja.maxHp));
+    push();
+    noStroke();
+    fill(15, 15, 15, 190);
+    rect(bx - 1, by - 1, barW + 2, barH + 2, 2);
+    if (ratio > 0.5) fill(90, 220, 110);
+    else if (ratio > 0.25) fill(240, 200, 70);
+    else fill(230, 70, 70);
+    rect(bx, by, barW * ratio, barH, 2);
+    pop();
   }
 
   if (state === "play" && combat.isParrying()) {
